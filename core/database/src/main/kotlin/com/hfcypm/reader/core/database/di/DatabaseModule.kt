@@ -3,6 +3,7 @@ package com.hfcypm.reader.core.database.di
 import android.content.Context
 import androidx.room.Room
 import com.hfcypm.reader.core.database.ReaderDatabase
+import com.hfcypm.reader.core.database.dao.AppMetadataDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,4 +19,7 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): ReaderDatabase =
         Room.databaseBuilder(context, ReaderDatabase::class.java, "reader.db")
             .build()
+
+    @Provides
+    fun provideAppMetadataDao(database: ReaderDatabase): AppMetadataDao = database.appMetadataDao()
 }

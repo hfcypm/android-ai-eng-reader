@@ -83,5 +83,5 @@
 ## 6. 修改约束与风险
 
 - 扩展数据来源时先修改 domain 契约和 Fake，再实现 data；避免让 Feature 直接访问 Room 或另一个 Feature。
-- Room 当前为 version 1 空库骨架；添加首个实体时补全 DAO 与 schema 导出，之后的字段变更须同步 migration 与升级测试，不要静默破坏用户数据。
+- Room 当前为 version 1 骨架（`app_metadata` 键值表）；添加业务实体时补全 DAO 与 schema 导出，之后的字段变更须同步 migration 与升级测试，不要静默破坏用户数据。
 - 状态流中的 UI 状态、Room 和文件系统更新时序不同；长任务取消、界面销毁、异常清理都应测试。
