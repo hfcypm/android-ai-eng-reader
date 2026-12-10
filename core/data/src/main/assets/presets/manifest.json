@@ -1,17 +1,27 @@
 [
   {
-    "file": "aesops-fables.txt",
-    "title": "Aesop's Fables",
-    "author": "Aesop"
+    "file": "nahan.txt",
+    "title": "呐喊",
+    "author": "鲁迅"
   },
   {
-    "file": "alices-adventures.txt",
-    "title": "Alice's Adventures in Wonderland",
-    "author": "Lewis Carroll"
+    "file": "panghuang.txt",
+    "title": "彷徨",
+    "author": "鲁迅"
   },
   {
-    "file": "o-henry-stories.txt",
-    "title": "Selected Stories",
-    "author": "O. Henry"
+    "file": "zhaohuaxishi.txt",
+    "title": "朝花夕拾",
+    "author": "鲁迅"
+  },
+  {
+    "file": "hulanhezhuan.txt",
+    "title": "呼兰河传",
+    "author": "萧红"
+  },
+  {
+    "file": "chenlun.txt",
+    "title": "沉沦",
+    "author": "郁达夫"
   }
 ]

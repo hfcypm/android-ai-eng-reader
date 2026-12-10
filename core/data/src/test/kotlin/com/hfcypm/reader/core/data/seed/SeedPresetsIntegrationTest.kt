@@ -64,7 +64,7 @@ class SeedPresetsIntegrationTest {
         SeedPresets(context, importer).seed()
 
         val shelf = database.bookDao().observeShelfBooks().first()
-        assertEquals("all bundled presets should land on the shelf", 3, shelf.size)
+        assertEquals("all bundled presets should land on the shelf", 5, shelf.size)
         shelf.forEach { book ->
             assertEquals("PRESET", book.source)
             assertTrue("${book.title}: chapters", book.chapterCount >= 1)
@@ -84,10 +84,10 @@ class SeedPresetsIntegrationTest {
         val first = seeder.seed()
         val second = seeder.seed()
 
-        assertEquals(3, first.installed)
-        assertEquals("second run must skip all presets", 3, second.skipped)
+        assertEquals(5, first.installed)
+        assertEquals("second run must skip all presets", 5, second.skipped)
         assertEquals(0, second.installed)
-        assertEquals(3, database.bookDao().count())
+        assertEquals(5, database.bookDao().count())
     }
 
     @Test
@@ -123,7 +123,7 @@ class SeedPresetsIntegrationTest {
         assertTrue(result.ok)
 
         val shelf = database.bookDao().observeShelfBooks().first()
-        assertEquals("presets must appear despite stray rows", 3, shelf.size)
+        assertEquals("presets must appear despite stray rows", 5, shelf.size)
         assertEquals("stray row preserved, no duplicates", 4, database.bookDao().count())
     }
 
@@ -142,7 +142,7 @@ class SeedPresetsIntegrationTest {
         assertTrue("seed should succeed: $result", result.ok)
 
         val books = repository.observeBooks().first()
-        assertEquals(3, books.size)
+        assertEquals(5, books.size)
         assertTrue(books.all { it.source.name == "PRESET" })
         assertTrue(books.all { it.isInBookshelf })
         assertTrue(books.all { it.title.isNotBlank() })

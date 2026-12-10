@@ -29,4 +29,21 @@ class BookTextUtilsTest {
         assertThat(chapters.size).isGreaterThan(1)
         assertThat(chapters.map { it.index }.take(2)).containsExactly(0, 1).inOrder()
     }
+
+    @Test
+    fun `story collection headings split into chapters`() {
+        val text = "自序\n\n　　这是序文内容。\n\n《狂人日记》\n\n　　小说正文。\n\n一、孔乙己\n\n　　另一篇正文。"
+        val chapters = BookTextUtils.chapterize(text, "短篇集")
+
+        assertThat(chapters.map { it.title })
+            .containsExactly("自序", "《狂人日记》", "一、孔乙己").inOrder()
+        assertThat(chapters[1].content).contains("小说正文")
+    }
+
+    @Test
+    fun `prose lines merely starting with marker words are not headings`() {
+        val chapters = BookTextUtils.chapterize("后记里提到过他。\n\n正文段落。", "测试")
+        assertThat(chapters).hasSize(1)
+        assertThat(chapters[0].title).isEqualTo("正文")
+    }
 }

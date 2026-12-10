@@ -2,7 +2,8 @@
  * BookTextUtils.kt — 纯文本书籍处理工具（core:reader）
  *
  * 职责：TXT 等纯文本的解码（BOM/UTF-16/GB18030 自动识别）、
- * 中英文章节标题正则切章（无标题时按 8000 字分块）、
+ * 中英文章节标题正则（第X章、序章/楔子/尾声、自序/小引/后记、
+ * 《篇名》独立行、一、篇名式编号标题、Chapter N）切章（无标题时按 8000 字分块）、
  * 简介截取与字数统计。内部工具对象，仅 core:reader 内可见。
  */
 package com.hfcypm.reader.core.reader
@@ -15,7 +16,7 @@ import java.nio.charset.CodingErrorAction
 internal object BookTextUtils {
     /** 章节标题行正则：支持"第X章节卷回部篇集"、序章/楔子/尾声、Chapter N 等形式。 */
     private val chapterHeading = Regex(
-        pattern = """^[\t \u3000]*(第[零一二三四五六七八九十百千万两0-9]{1,12}[章节卷回部篇集](?:[\t :：、._—-]+[^\n]{0,38})?|序章[^\n]{0,24}|楔子[^\n]{0,24}|尾声[^\n]{0,24}|Chapter[\t ]+[0-9IVXLCDM]+[^\n]{0,38}|CHAPTER[\t ]+[0-9IVXLCDM]+[^\n]{0,38})[\t ]*$""",
+        pattern = """^[\t \u3000]*(第[零一二三四五六七八九十百千万两0-9]{1,12}[章节卷回部篇集](?:[\t :：、._—-]+[^\n]{0,38})?|序章[^\n]{0,24}|楔子[^\n]{0,24}|尾声[^\n]{0,24}|(?:自序|小引|后记|前言|序言|附录)(?:[\t :：、._—-]+[^\n]{0,24})?|《[^\n《》]{1,24}》|[一二三四五六七八九十百千0-9]{1,4}[、．.](?![^\n]*[。！？…])[^\n]{1,30}|Chapter[\t ]+[0-9IVXLCDM]+[^\n]{0,38}|CHAPTER[\t ]+[0-9IVXLCDM]+[^\n]{0,38})[\t ]*$""",
         options = setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE),
     )
 
