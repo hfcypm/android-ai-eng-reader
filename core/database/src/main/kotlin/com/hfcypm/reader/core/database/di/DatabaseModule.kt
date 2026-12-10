@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import com.hfcypm.reader.core.database.ReaderDatabase
 import com.hfcypm.reader.core.database.dao.AppMetadataDao
+import com.hfcypm.reader.core.database.dao.BookDao
+import com.hfcypm.reader.core.database.dao.UserWordDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,4 +24,10 @@ object DatabaseModule {
 
     @Provides
     fun provideAppMetadataDao(database: ReaderDatabase): AppMetadataDao = database.appMetadataDao()
+
+    @Provides
+    fun provideBookDao(database: ReaderDatabase): BookDao = database.bookDao()
+
+    @Provides
+    fun provideUserWordDao(database: ReaderDatabase): UserWordDao = database.userWordDao()
 }

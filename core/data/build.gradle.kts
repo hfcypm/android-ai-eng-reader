@@ -9,10 +9,11 @@ android {
 
 dependencies {
     api(projects.core.domain)
-    // Infrastructure for repository implementations: persistence, preferences and networking.
+    // Infrastructure for repository implementations: parsing, persistence, preferences, networking.
     implementation(projects.core.database)
     implementation(projects.core.datastore)
     implementation(projects.core.network)
+    implementation(projects.core.reader)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(projects.core.testing)
 }

@@ -33,8 +33,11 @@ import com.hfcypm.reader.core.model.MainTab
 import com.hfcypm.reader.core.model.ThemeMode
 import com.hfcypm.reader.core.ui.navigation.LanguageChangeHost
 import com.hfcypm.reader.core.ui.navigation.SkinChangeHost
+import com.hfcypm.reader.feature.bookshelf.BookshelfFragment
 import com.hfcypm.reader.feature.home.HomeFragment
 import com.hfcypm.reader.feature.mine.MineFragment
+import com.hfcypm.reader.feature.reader.ReaderActivity
+import com.hfcypm.reader.feature.words.WordsFragment
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -271,6 +274,8 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
             if (isSyncingNavigation) return@setOnItemSelectedListener true
             val target = when (item.itemId) {
                 R.id.tab_home -> MainTab.HOME
+                R.id.tab_bookshelf -> MainTab.BOOKSHELF
+                R.id.tab_words -> MainTab.WORDS
                 R.id.tab_mine -> MainTab.MINE
                 else -> return@setOnItemSelectedListener false
             }
@@ -307,7 +312,17 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
     }
 
     private fun createTabFragment(tab: MainTab) = when (tab) {
-        MainTab.HOME -> HomeFragment()
+        MainTab.HOME -> HomeFragment().apply {
+            setOnOpenBookListener { bookId ->
+                startActivity(ReaderActivity.createIntent(this@MainActivity, bookId))
+            }
+        }
+        MainTab.BOOKSHELF -> BookshelfFragment().apply {
+            setOnOpenBookListener { bookId ->
+                startActivity(ReaderActivity.createIntent(this@MainActivity, bookId))
+            }
+        }
+        MainTab.WORDS -> WordsFragment()
         MainTab.MINE -> MineFragment()
     }
 
@@ -324,6 +339,8 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
     private val MainTab.menuId: Int
         get() = when (this) {
             MainTab.HOME -> R.id.tab_home
+            MainTab.BOOKSHELF -> R.id.tab_bookshelf
+            MainTab.WORDS -> R.id.tab_words
             MainTab.MINE -> R.id.tab_mine
         }
 

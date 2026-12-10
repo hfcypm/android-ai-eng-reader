@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lookup_speak_word">朗读单词</string>
+    <string name="lookup_speak_sentence">朗读例句</string>
+    <string name="lookup_translate">翻译例句</string>
+    <string name="lookup_add_word">加入生词本</string>
+    <string name="lookup_added">已加入生词本</string>
+    <string name="lookup_not_found">未收录该词，试试联网释义</string>
+</resources>

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.reader.android.library)
     alias(libs.plugins.reader.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -13,5 +14,6 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.okhttp.mockwebserver)
 }

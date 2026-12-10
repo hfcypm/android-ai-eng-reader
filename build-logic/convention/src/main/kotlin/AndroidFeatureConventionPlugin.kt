@@ -1,7 +1,9 @@
+import com.android.build.api.dsl.LibraryExtension
 import com.hfcypm.reader.buildlogic.libs
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.apply
+import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 
 /**
@@ -14,6 +16,12 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             apply(plugin = "reader.android.library")
             apply(plugin = "reader.hilt")
             apply(plugin = "org.jetbrains.kotlin.plugin.parcelize")
+
+            extensions.configure<LibraryExtension> {
+                buildFeatures {
+                    viewBinding = true
+                }
+            }
 
             dependencies {
                 add("implementation", project(":core:common"))

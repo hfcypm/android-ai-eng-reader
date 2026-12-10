@@ -64,6 +64,9 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)
     implementation(projects.feature.home)
+    implementation(projects.feature.bookshelf)
+    implementation(projects.feature.reader)
+    implementation(projects.feature.words)
     implementation(projects.feature.mine)
 
     implementation(libs.androidx.core.ktx)

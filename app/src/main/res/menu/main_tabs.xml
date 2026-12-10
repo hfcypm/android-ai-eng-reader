@@ -5,6 +5,14 @@
         android:icon="@drawable/ic_home"
         android:title="@string/tab_home" />
     <item
+        android:id="@+id/tab_bookshelf"
+        android:icon="@drawable/ic_bookshelf"
+        android:title="@string/tab_bookshelf" />
+    <item
+        android:id="@+id/tab_words"
+        android:icon="@drawable/ic_book_open"
+        android:title="@string/tab_words" />
+    <item
         android:id="@+id/tab_mine"
         android:icon="@drawable/ic_person"
         android:title="@string/tab_mine" />
