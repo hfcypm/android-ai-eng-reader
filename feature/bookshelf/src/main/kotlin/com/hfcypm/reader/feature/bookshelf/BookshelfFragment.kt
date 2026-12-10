@@ -15,7 +15,6 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -133,7 +132,7 @@ class BookshelfFragment : Fragment() {
 
             /** 绑定书籍数据与点击事件。 */
             fun bind(book: Book) {
-                cover.setBackgroundColor(book.coverColor.toColorInt())
+                cover.setBackgroundColor(coverColorArgb(book.coverColor))
                 title.text = book.title
                 author.text = book.author
                 difficulty.text = itemView.context.getString(
@@ -155,3 +154,14 @@ class BookshelfFragment : Fragment() {
         }
     }
 }
+
+/**
+ * 封面色值 Long → ARGB Int。
+ *
+ * coverColor 存的是普通 ARGB 十六进制（如 0xFF3F5968）的宽整数，
+ * 直接取低 32 位即为 ARGB 色值。⚠️ 禁止改用 `Color.toArgb(long)` /
+ * `Long.toColorInt()` 这类会把参数解释为"扩展色彩空间 long"的 API：
+ * 普通 ARGB 值的高位会被误读成 ColorSpace ID 而崩溃
+ *（IllegalArgumentException: Invalid ID, must be in the range [0..16)）。
+ */
+internal fun coverColorArgb(coverColor: Long): Int = coverColor.toInt()
