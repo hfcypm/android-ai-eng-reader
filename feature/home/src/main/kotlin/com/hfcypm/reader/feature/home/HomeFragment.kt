@@ -14,6 +14,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.hfcypm.reader.core.model.Book
 import com.hfcypm.reader.core.model.CatalogBook
@@ -35,6 +36,7 @@ class HomeFragment : Fragment() {
             onOpenPreset = { book -> onOpenBook?.invoke(book.id) },
             onDownload = { catalog -> viewModel.download(catalog) },
         )
+        binding.homeList.layoutManager = LinearLayoutManager(requireContext())
         binding.homeList.adapter = adapter
 
         binding.homeSearchButton.setOnClickListener { runSearch(binding.homeSearchInput) }
