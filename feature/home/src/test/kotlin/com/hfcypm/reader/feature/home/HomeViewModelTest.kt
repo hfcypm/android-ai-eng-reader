@@ -20,7 +20,7 @@ class HomeViewModelTest {
         val repository = FakeSettingsRepository(AppSettings(themeMode = ThemeMode.DARK))
         val viewModel = HomeViewModel(repository)
 
-        val collectJob = launch { viewModel.uiState.collect() }
+        val collectJob = launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
