@@ -23,7 +23,7 @@ core/
   domain                   # 纯 Kotlin：Repository 契约（零 Android 依赖）
   testing                  # JVM 测试规则与 Fake 仓库
   datastore                # DataStore 偏好持久化
-  database                 # Room 骨架（空库 + Hilt 装配，业务实体待添加）
+  database                 # Room 骨架（AppMetadata 键值表 + Hilt 装配，业务实体待添加）
   network                  # OkHttp 客户端与 HTTPS 请求边界
   data                     # Domain 仓库实现、Hilt 绑定
   designsystem             # 主题、明暗色、皮肤、语义色与导航控件
