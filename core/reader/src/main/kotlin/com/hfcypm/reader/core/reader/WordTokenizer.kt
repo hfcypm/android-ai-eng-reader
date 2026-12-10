@@ -8,7 +8,7 @@ object WordTokenizer {
     private val wordRegex = Regex("[A-Za-z][A-Za-z'’-]*")
 
     /** All word matches with their ranges inside [text]. */
-    fun wordRanges(text: String): List<MatchRange> = wordRegex.findAll(text).map { it.range }.toList()
+    fun wordRanges(text: String): List<IntRange> = wordRegex.findAll(text).map { it.range }.toList()
 
     /**
      * The word containing [offset], or null when the tap missed every word.
