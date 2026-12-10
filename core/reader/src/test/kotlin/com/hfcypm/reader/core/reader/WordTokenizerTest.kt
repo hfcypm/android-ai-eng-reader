@@ -9,7 +9,7 @@ class WordTokenizerTest {
     fun `wordAt expands to word boundaries`() {
         val text = "It was the best of times."
         assertEquals("best", WordTokenizer.wordAt(text, 13))
-        assertEquals("best", WordTokenizer.wordAt(text, 16))
+        assertEquals("best", WordTokenizer.wordAt(text, 11))
         assertEquals("times", WordTokenizer.wordAt(text, 23))
     }
 

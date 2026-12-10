@@ -15,10 +15,11 @@ object WordTokenizer {
      * Expands left/right from the offset to the word boundaries.
      */
     fun wordAt(text: String, offset: Int): String? {
-        if (offset < 0 || offset > text.length) return null
-        var start = offset.coerceAtMost(text.length - 1)
-        var end = offset
+        if (offset < 0 || offset >= text.length) return null
         fun isWordChar(c: Char): Boolean = c.isLetter() || c == '\'' || c == '’' || c == '-'
+        if (!isWordChar(text[offset])) return null
+        var start = offset
+        var end = offset
         while (start >= 0 && isWordChar(text[start])) start--
         while (end < text.length && isWordChar(text[end])) end++
         val word = text.substring(start + 1, end)
