@@ -124,7 +124,7 @@ class SeedPresetsIntegrationTest {
 
         val shelf = database.bookDao().observeShelfBooks().first()
         assertEquals("presets must appear despite stray rows", 5, shelf.size)
-        assertEquals("stray row preserved, no duplicates", 4, database.bookDao().count())
+        assertEquals("stray row preserved, no duplicates", 6, database.bookDao().count())
     }
 
     @Test
