@@ -14,6 +14,9 @@ import com.hfcypm.reader.core.designsystem.view.LiquidGlassBackdropHost
 import com.hfcypm.reader.core.designsystem.view.SkinDecorBackgroundView
 import com.hfcypm.reader.core.designsystem.view.SpringBottomNavBar
 import com.hfcypm.reader.core.model.MainTab
+import com.hfcypm.reader.feature.bookshelf.R as BookshelfR
+import com.hfcypm.reader.feature.home.R as HomeR
+import com.hfcypm.reader.feature.words.R as WordsR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -92,6 +95,28 @@ class MainActivitySmokeTest {
             }
         } finally {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+        }
+    }
+
+    @Test
+    fun `every root tab list attaches a layout manager before showing items`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val bottomNav = activity.findViewById<SpringBottomNavBar>(R.id.bottomNav)
+                listOf(
+                    MainTab.HOME to HomeR.id.homeList,
+                    MainTab.BOOKSHELF to BookshelfR.id.bookshelfList,
+                    MainTab.WORDS to WordsR.id.wordsList,
+                ).forEach { (tab, listId) ->
+                    bottomNav.selectTab(tab, animate = false, dispatch = true)
+                    val list = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(listId)
+                    assertNotNull("${tab.name} tab should host its list", list)
+                    assertNotNull(
+                        "${tab.name} list must have a LayoutManager or it silently renders nothing",
+                        list!!.layoutManager,
+                    )
+                }
+            }
         }
     }
 

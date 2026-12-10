@@ -15,6 +15,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.hfcypm.reader.core.model.Book
 import com.hfcypm.reader.core.model.BookFormats
@@ -41,6 +42,7 @@ class BookshelfFragment : Fragment() {
             onOpen = { book -> onOpenBook?.invoke(book.id) },
             onRemove = { book -> viewModel.remove(book) },
         )
+        binding.bookshelfList.layoutManager = LinearLayoutManager(requireContext())
         binding.bookshelfList.adapter = adapter
         val importAction = View.OnClickListener {
             openDocument.launch(BookFormats.pickerMimeTypes)
