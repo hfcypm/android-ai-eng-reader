@@ -1,0 +1,4 @@
+<resources>
+    <string name="mine_title">我的</string>
+    <string name="mine_theme_mode">当前外观模式：%1$s</string>
+</resources>

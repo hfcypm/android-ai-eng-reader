@@ -1,0 +1,4 @@
+<resources>
+    <string name="mine_title">Me</string>
+    <string name="mine_theme_mode">Current appearance: %1$s</string>
+</resources>
