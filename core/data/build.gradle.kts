@@ -16,4 +16,6 @@ dependencies {
     implementation(projects.core.reader)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(projects.core.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

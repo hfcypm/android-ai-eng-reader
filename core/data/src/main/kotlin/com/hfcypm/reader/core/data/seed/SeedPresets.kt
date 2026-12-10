@@ -1,6 +1,8 @@
 package com.hfcypm.reader.core.data.seed
 
 import android.content.Context
+import android.util.Log
+import com.hfcypm.reader.core.common.result.AppResult
 import com.hfcypm.reader.core.data.repository.BookImporter
 import com.hfcypm.reader.core.model.BookSource
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -28,6 +30,7 @@ class SeedPresets @Inject constructor(
             val entry = entries.getJSONObject(i)
             val fileName = entry.getString("file")
             val title = entry.optString("title").ifBlank { fileName }
+            val author = entry.optString("author")
             val target = File(directory, fileName)
             if (!target.exists()) {
                 runCatching {
@@ -37,12 +40,18 @@ class SeedPresets @Inject constructor(
                 }
             }
             if (target.exists()) {
-                bookImporter.importFile(target, "$title.txt", BookSource.PRESET)
+                val result = bookImporter.importFile(target, "$title.txt", BookSource.PRESET, author = author)
+                if (result is AppResult.Failure) {
+                    Log.w(TAG, "preset import failed for $fileName: ${result.error.message}")
+                }
+            } else {
+                Log.w(TAG, "preset asset missing: $fileName")
             }
         }
     }
 
     private companion object {
         const val ASSET_DIR = "presets"
+        const val TAG = "SeedPresets"
     }
 }

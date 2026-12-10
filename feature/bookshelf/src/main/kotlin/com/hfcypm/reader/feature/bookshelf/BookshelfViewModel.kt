@@ -7,6 +7,7 @@ import com.hfcypm.reader.core.common.result.AppResult
 import com.hfcypm.reader.core.domain.usecase.ImportBookUseCase
 import com.hfcypm.reader.core.domain.usecase.ObserveBooksUseCase
 import com.hfcypm.reader.core.domain.usecase.RemoveBookUseCase
+import com.hfcypm.reader.core.domain.usecase.SeedPresetsUseCase
 import com.hfcypm.reader.core.model.Book
 import com.hfcypm.reader.core.model.BookImportProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +34,7 @@ class BookshelfViewModel @Inject constructor(
     observeBooksUseCase: ObserveBooksUseCase,
     private val importBookUseCase: ImportBookUseCase,
     private val removeBookUseCase: RemoveBookUseCase,
+    private val seedPresetsUseCase: SeedPresetsUseCase,
 ) : ViewModel() {
     val books: StateFlow<List<Book>> = observeBooksUseCase()
         .map { list -> list.sortedByDescending { it.importedAt } }
@@ -40,6 +42,11 @@ class BookshelfViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(BookshelfUiState())
     val uiState: StateFlow<BookshelfUiState> = _uiState.asStateFlow()
+
+    init {
+        // First-launch install of the bundled readers; no-op once anything is on the shelf.
+        viewModelScope.launch { seedPresetsUseCase() }
+    }
 
     fun importFromUri(uri: Uri) {
         viewModelScope.launch {

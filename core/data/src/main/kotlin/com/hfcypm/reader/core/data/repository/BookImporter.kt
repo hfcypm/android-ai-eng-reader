@@ -96,6 +96,7 @@ class BookImporter @Inject constructor(
         file: File,
         displayName: String,
         source: BookSource,
+        author: String? = null,
         onProgress: (BookImportProgress) -> Unit = {},
     ): AppResult<Book> = withContext(ioDispatcher) {
         try {
@@ -104,7 +105,7 @@ class BookImporter @Inject constructor(
                 onProgress(BookImportProgress(10 + percent * 70 / 100, message))
             }
             val id = "${source.name.lowercase()}_${UUID.randomUUID()}"
-            finishImport(id, parsed, file.absolutePath, source, onProgress)
+            finishImport(id, parsed, file.absolutePath, source, author, onProgress)
         } catch (error: BookParseException) {
             AppResult.Failure(AppError("PARSE_FAILED", error.message ?: "文件解析失败"))
         } catch (error: Exception) {
@@ -117,6 +118,7 @@ class BookImporter @Inject constructor(
         parsed: com.hfcypm.reader.core.reader.ParsedBook,
         localPath: String,
         source: BookSource,
+        authorOverride: String? = null,
         onProgress: (BookImportProgress) -> Unit,
     ): AppResult<Book> {
         val readability = ReadabilityAnalyzer.analyze(parsed.chapters.joinToString("\n") { it.content })
@@ -125,7 +127,8 @@ class BookImporter @Inject constructor(
         val entity = BookEntity(
             id = id,
             title = parsed.title.trim().ifBlank { File(localPath).nameWithoutExtension },
-            author = parsed.author.trim().ifBlank { "佚名" },
+            author = authorOverride?.trim()?.takeIf { it.isNotBlank() }
+                ?: parsed.author.trim().ifBlank { "佚名" },
             summary = parsed.summary.trim().ifBlank { summaryOf(parsed.chapters) },
             category = "",
             coverColor = coverColorFor(parsed.title),

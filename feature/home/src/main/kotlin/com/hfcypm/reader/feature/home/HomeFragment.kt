@@ -50,7 +50,10 @@ class HomeFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.rows.collect { rows -> adapter.submit(rows) }
+                    viewModel.rows.collect { rows ->
+                        adapter.submit(rows)
+                        binding.homeEmptyHint.isVisible = rows.isEmpty()
+                    }
                 }
                 launch {
                     viewModel.uiState.collect { state ->
