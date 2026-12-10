@@ -16,4 +16,9 @@ dependencies {
     implementation(projects.core.reader)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(projects.core.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    // Room classes (in-memory builder) reach the test classpath via core:database's
+    // implementation deps at runtime only; compile needs them declared.
+    testImplementation(libs.room.runtime)
 }

@@ -7,6 +7,7 @@ import com.hfcypm.reader.core.common.result.AppResult
 import com.hfcypm.reader.core.domain.usecase.ImportBookUseCase
 import com.hfcypm.reader.core.domain.usecase.ObserveBooksUseCase
 import com.hfcypm.reader.core.domain.usecase.RemoveBookUseCase
+import com.hfcypm.reader.core.domain.usecase.SeedPresetsUseCase
 import com.hfcypm.reader.core.model.Book
 import com.hfcypm.reader.core.model.BookImportProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +27,8 @@ data class BookshelfUiState(
     val importMessage: String = "",
     val importPercent: Int = 0,
     val error: String? = null,
+    /** Diagnosis shown in the empty state when bundled presets failed to install. */
+    val seedMessage: String? = null,
 )
 
 @HiltViewModel
@@ -33,6 +36,7 @@ class BookshelfViewModel @Inject constructor(
     observeBooksUseCase: ObserveBooksUseCase,
     private val importBookUseCase: ImportBookUseCase,
     private val removeBookUseCase: RemoveBookUseCase,
+    private val seedPresetsUseCase: SeedPresetsUseCase,
 ) : ViewModel() {
     val books: StateFlow<List<Book>> = observeBooksUseCase()
         .map { list -> list.sortedByDescending { it.importedAt } }
@@ -40,6 +44,19 @@ class BookshelfViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(BookshelfUiState())
     val uiState: StateFlow<BookshelfUiState> = _uiState.asStateFlow()
+
+    init {
+        // Idempotent install of the bundled readers: skips installed books and
+        // repairs a partial install on every launch.
+        viewModelScope.launch {
+            val result = seedPresetsUseCase()
+            if (!result.ok) {
+                val message = result.error?.let { "内置读物安装失败：$it" }
+                    ?: "内置读物安装不完整（失败 ${result.failed} 本），重新打开应用可重试"
+                _uiState.update { it.copy(seedMessage = message) }
+            }
+        }
+    }
 
     fun importFromUri(uri: Uri) {
         viewModelScope.launch {

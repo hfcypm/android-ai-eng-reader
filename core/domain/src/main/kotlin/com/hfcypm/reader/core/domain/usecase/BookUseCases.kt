@@ -3,6 +3,7 @@ package com.hfcypm.reader.core.domain.usecase
 import com.hfcypm.reader.core.common.result.AppResult
 import com.hfcypm.reader.core.domain.repository.BookRepository
 import com.hfcypm.reader.core.domain.repository.CatalogRepository
+import com.hfcypm.reader.core.domain.repository.PresetSeedResult
 import com.hfcypm.reader.core.model.Book
 import com.hfcypm.reader.core.model.BookChapter
 import com.hfcypm.reader.core.model.BookImportProgress
@@ -70,7 +71,5 @@ class DownloadCatalogBookUseCase @Inject constructor(private val repository: Cat
 
 /** Seeds the bundled preset readers on first launch. */
 class SeedPresetsUseCase @Inject constructor(private val repository: BookRepository) {
-    suspend operator fun invoke() {
-        repository.seedPresetsIfEmpty()
-    }
+    suspend operator fun invoke(): PresetSeedResult = repository.ensurePresets()
 }

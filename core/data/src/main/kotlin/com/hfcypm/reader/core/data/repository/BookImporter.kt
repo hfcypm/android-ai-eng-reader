@@ -73,7 +73,7 @@ class BookImporter @Inject constructor(
                 onProgress(BookImportProgress(42 + percent * 38 / 100, message))
             }
             onProgress(BookImportProgress(84, "正在计算阅读难度"))
-            finishImport(id, parsed, target.absolutePath, BookSource.LOCAL, onProgress)
+            finishImport(id, parsed, target.absolutePath, BookSource.LOCAL, null, onProgress)
         } catch (cancelled: CancellationException) {
             copiedFile?.delete()
             directory.deleteRecursively()
@@ -92,10 +92,15 @@ class BookImporter @Inject constructor(
         }
     }
 
+    /** True when a book with this id is already on the shelf — used to make seeding idempotent. */
+    suspend fun exists(bookId: String): Boolean = bookDao.getBook(bookId) != null
+
     suspend fun importFile(
         file: File,
         displayName: String,
         source: BookSource,
+        author: String? = null,
+        bookId: String? = null,
         onProgress: (BookImportProgress) -> Unit = {},
     ): AppResult<Book> = withContext(ioDispatcher) {
         try {
@@ -103,8 +108,9 @@ class BookImporter @Inject constructor(
             val parsed = bookParser.parse(file, displayName) { percent, message ->
                 onProgress(BookImportProgress(10 + percent * 70 / 100, message))
             }
-            val id = "${source.name.lowercase()}_${UUID.randomUUID()}"
-            finishImport(id, parsed, file.absolutePath, source, onProgress)
+            val id = bookId?.takeIf { it.isNotBlank() }
+                ?: "${source.name.lowercase()}_${UUID.randomUUID()}"
+            finishImport(id, parsed, file.absolutePath, source, author, onProgress)
         } catch (error: BookParseException) {
             AppResult.Failure(AppError("PARSE_FAILED", error.message ?: "文件解析失败"))
         } catch (error: Exception) {
@@ -117,6 +123,7 @@ class BookImporter @Inject constructor(
         parsed: com.hfcypm.reader.core.reader.ParsedBook,
         localPath: String,
         source: BookSource,
+        authorOverride: String? = null,
         onProgress: (BookImportProgress) -> Unit,
     ): AppResult<Book> {
         val readability = ReadabilityAnalyzer.analyze(parsed.chapters.joinToString("\n") { it.content })
@@ -125,7 +132,8 @@ class BookImporter @Inject constructor(
         val entity = BookEntity(
             id = id,
             title = parsed.title.trim().ifBlank { File(localPath).nameWithoutExtension },
-            author = parsed.author.trim().ifBlank { "佚名" },
+            author = authorOverride?.trim()?.takeIf { it.isNotBlank() }
+                ?: parsed.author.trim().ifBlank { "佚名" },
             summary = parsed.summary.trim().ifBlank { summaryOf(parsed.chapters) },
             category = "",
             coverColor = coverColorFor(parsed.title),

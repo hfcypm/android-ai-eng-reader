@@ -9,4 +9,5 @@
     <string name="home_action_read">开始阅读</string>
     <string name="home_action_downloaded">已下载</string>
     <string name="home_downloads_fmt">%1$d 次下载</string>
+    <string name="home_empty_hint">输入英文书名搜索 Gutendex 公版书\n首次启动会自动安装 3 本内置读物\n也可以在「书架」导入本地 TXT / EPUB</string>
 </resources>

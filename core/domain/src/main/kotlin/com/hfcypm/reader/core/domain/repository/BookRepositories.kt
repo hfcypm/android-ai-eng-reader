@@ -7,6 +7,16 @@ import com.hfcypm.reader.core.model.BookImportProgress
 import com.hfcypm.reader.core.model.CatalogBook
 import kotlinx.coroutines.flow.Flow
 
+/** Outcome of installing the bundled preset readers. Seeding is idempotent per book. */
+data class PresetSeedResult(
+    val installed: Int,
+    val skipped: Int,
+    val failed: Int,
+    val error: String? = null,
+) {
+    val ok: Boolean get() = error == null && failed == 0
+}
+
 /** Local bookshelf: imported, downloaded and preset books. */
 interface BookRepository {
     fun observeBooks(): Flow<List<Book>>
@@ -24,8 +34,12 @@ interface BookRepository {
     suspend fun loadChapters(bookId: String): AppResult<List<BookChapter>>
     suspend fun updateReadingProgress(bookId: String, progress: Int, chapterIndex: Int)
 
-    /** Replaces the shelf with bundled preset books on first launch only. */
-    suspend fun seedPresetsIfEmpty()
+    /**
+     * Ensures every bundled preset book is installed (idempotent, stable ids).
+     * Safe to call on every launch: already-installed presets are skipped, so a
+     * partial or corrupted earlier install self-heals instead of being skipped.
+     */
+    suspend fun ensurePresets(): PresetSeedResult
 }
 
 /** Remote public-domain catalog (Gutendex / Project Gutenberg). */

@@ -51,7 +51,7 @@ class DefaultCatalogRepository @Inject constructor(
             .onFailure {
                 return@withContext AppResult.Failure(AppError("WRITE_FAILED", "无法保存下载文件"))
             }
-        bookImporter.importFile(target, "${book.title}.$extension", BookSource.GUTENDEX) { progress ->
+        bookImporter.importFile(target, "${book.title}.$extension", BookSource.GUTENDEX, author = book.author) { progress ->
             onProgress(BookImportProgress(55 + progress.percent * 45 / 100, progress.message))
         }
     }
