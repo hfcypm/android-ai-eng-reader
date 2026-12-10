@@ -16,11 +16,14 @@ import com.hfcypm.reader.core.model.VocabularyLevel
 import com.hfcypm.reader.feature.mine.databinding.FragmentMineBinding
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class MineFragment : Fragment() {
     private val viewModel: MineViewModel by viewModels()
-    private var spinnerTouched = false
+
+    /** Guards against programmatic view updates re-triggering their listeners into writes. */
+    private var suppressUiCallbacks = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         FragmentMineBinding.inflate(inflater, container, false).root
@@ -29,6 +32,7 @@ class MineFragment : Fragment() {
         val binding = FragmentMineBinding.bind(view)
 
         binding.mineThemeGroup.setOnCheckedChangeListener { _, checkedId ->
+            if (suppressUiCallbacks) return@setOnCheckedChangeListener
             val mode = when (checkedId) {
                 R.id.mineThemeLight -> ThemeMode.LIGHT
                 R.id.mineThemeDark -> ThemeMode.DARK
@@ -52,8 +56,11 @@ class MineFragment : Fragment() {
         )
         binding.mineVocabSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, v: View?, position: Int, id: Long) {
-                if (spinnerTouched) viewModel.setVocabularyLevel(levelLabels[position].second)
-                spinnerTouched = true
+                if (suppressUiCallbacks) return
+                val target = levelLabels[position].second
+                // Spinner callbacks can be posted; only a genuine change may write.
+                if (viewModel.settings.value?.vocabularyLevel == target) return
+                viewModel.setVocabularyLevel(target)
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
@@ -61,37 +68,46 @@ class MineFragment : Fragment() {
 
         binding.mineTtsRate.addOnChangeListener { _, value, fromUser ->
             binding.mineTtsRateValue.text = String.format("%.2fx", value)
-            if (fromUser) viewModel.setTtsRate(value)
+            if (fromUser && !suppressUiCallbacks) viewModel.setTtsRate(value)
         }
         binding.mineFontSize.addOnChangeListener { _, value, fromUser ->
             binding.mineFontSizeValue.text = value.toInt().toString()
-            if (fromUser) viewModel.setFontSize(value.toInt())
+            if (fromUser && !suppressUiCallbacks) viewModel.setFontSize(value.toInt())
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.settings.collect { settings ->
-                    binding.mineThemeGroup.check(
-                        when (settings.themeMode) {
-                            ThemeMode.LIGHT -> R.id.mineThemeLight
-                            ThemeMode.DARK -> R.id.mineThemeDark
-                            ThemeMode.SYSTEM -> R.id.mineThemeSystem
-                        },
-                    )
-                    val levelIndex = levelLabels.indexOfFirst { it.second == settings.vocabularyLevel }
-                    if (levelIndex >= 0 && binding.mineVocabSpinner.selectedItemPosition != levelIndex) {
-                        binding.mineVocabSpinner.setSelection(levelIndex)
-                    }
-                    if (!binding.mineTtsRate.isPressed) {
-                        binding.mineTtsRate.value = settings.ttsRate.coerceIn(0.75f, 1.5f)
-                    }
-                    binding.mineTtsRateValue.text = String.format("%.2fx", settings.ttsRate)
-                    if (!binding.mineFontSize.isPressed) {
+                    if (settings == null) return@collect
+                    suppressUiCallbacks = true
+                    try {
+                        binding.mineThemeGroup.check(
+                            when (settings.themeMode) {
+                                ThemeMode.LIGHT -> R.id.mineThemeLight
+                                ThemeMode.DARK -> R.id.mineThemeDark
+                                ThemeMode.SYSTEM -> R.id.mineThemeSystem
+                            },
+                        )
+                        val levelIndex = levelLabels.indexOfFirst { it.second == settings.vocabularyLevel }
+                        if (levelIndex >= 0 && binding.mineVocabSpinner.selectedItemPosition != levelIndex) {
+                            binding.mineVocabSpinner.setSelection(levelIndex)
+                        }
+                        binding.mineTtsRate.value = alignTtsRate(settings.ttsRate)
+                        binding.mineTtsRateValue.text = String.format("%.2fx", settings.ttsRate)
                         binding.mineFontSize.value = settings.readerFontSize.toFloat().coerceIn(14f, 28f)
+                        binding.mineFontSizeValue.text = settings.readerFontSize.toString()
+                    } finally {
+                        suppressUiCallbacks = false
                     }
-                    binding.mineFontSizeValue.text = settings.readerFontSize.toString()
                 }
             }
         }
+    }
+
+    /** Slider requires values aligned to stepSize (0.25) starting at valueFrom (0.75). */
+    private fun alignTtsRate(rate: Float): Float {
+        val clamped = rate.coerceIn(0.75f, 1.5f)
+        val steps = ((clamped - 0.75f) / 0.25f).roundToInt()
+        return 0.75f + steps * 0.25f
     }
 }
