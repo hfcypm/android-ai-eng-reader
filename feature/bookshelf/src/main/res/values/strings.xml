@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bookshelf_title">书架</string>
+    <string name="bookshelf_import">导入书籍</string>
+    <string name="bookshelf_empty">书架空空如也，去发现页下载或导入本地书</string>
+    <string name="bookshelf_remove">移出书架</string>
+    <string name="bookshelf_progress_fmt">读到 %1$d%%</string>
+    <string name="bookshelf_difficulty_fmt">难度 %1$s</string>
+</resources>

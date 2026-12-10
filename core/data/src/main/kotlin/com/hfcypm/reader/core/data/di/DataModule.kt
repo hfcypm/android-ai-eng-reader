@@ -2,8 +2,18 @@ package com.hfcypm.reader.core.data.di
 
 import com.hfcypm.reader.core.common.dispatcher.DefaultDispatcher
 import com.hfcypm.reader.core.common.dispatcher.IoDispatcher
+import com.hfcypm.reader.core.data.repository.DefaultBookRepository
+import com.hfcypm.reader.core.data.repository.DefaultCatalogRepository
+import com.hfcypm.reader.core.data.repository.DefaultDictionaryRepository
 import com.hfcypm.reader.core.data.repository.DefaultSettingsRepository
+import com.hfcypm.reader.core.data.repository.DefaultTranslateRepository
+import com.hfcypm.reader.core.data.repository.DefaultWordBookRepository
+import com.hfcypm.reader.core.domain.repository.BookRepository
+import com.hfcypm.reader.core.domain.repository.CatalogRepository
+import com.hfcypm.reader.core.domain.repository.DictionaryRepository
 import com.hfcypm.reader.core.domain.repository.SettingsRepository
+import com.hfcypm.reader.core.domain.repository.TranslateRepository
+import com.hfcypm.reader.core.domain.repository.WordBookRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -17,11 +27,16 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DispatcherModule {
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
-    @Provides @DefaultDispatcher fun defaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+    @Provides @Singleton @DefaultDispatcher fun defaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 }
 
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class DataModule {
+    @Binds abstract fun bookRepository(impl: DefaultBookRepository): BookRepository
+    @Binds abstract fun catalogRepository(impl: DefaultCatalogRepository): CatalogRepository
+    @Binds abstract fun dictionaryRepository(impl: DefaultDictionaryRepository): DictionaryRepository
+    @Binds abstract fun wordBookRepository(impl: DefaultWordBookRepository): WordBookRepository
     @Binds abstract fun settingsRepository(impl: DefaultSettingsRepository): SettingsRepository
+    @Binds abstract fun translateRepository(impl: DefaultTranslateRepository): TranslateRepository
 }

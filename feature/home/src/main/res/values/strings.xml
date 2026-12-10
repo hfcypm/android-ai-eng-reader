@@ -1,4 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_title">框架已就绪</string>
-    <string name="home_theme_mode">当前外观模式：%1$s</string>
+    <string name="home_title">发现</string>
+    <string name="home_search_hint">搜索英文名著，如 Alice, Sherlock…</string>
+    <string name="home_search">搜索</string>
+    <string name="home_header_presets">内置读物</string>
+    <string name="home_header_results">Gutendex 搜索结果</string>
+    <string name="home_action_download">下载</string>
+    <string name="home_action_read">开始阅读</string>
+    <string name="home_action_downloaded">已下载</string>
+    <string name="home_downloads_fmt">%1$d 次下载</string>
 </resources>

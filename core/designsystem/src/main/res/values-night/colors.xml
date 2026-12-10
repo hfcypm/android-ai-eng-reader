@@ -7,17 +7,23 @@
     <color name="reader_green_dark">#3D292D</color>
     <color name="reader_sage">#4A353A</color>
     <color name="reader_line">#24FFFFFF</color>
+    <color name="reader_gold">#D6B67C</color>
     <color name="reader_hero_start">#202C48</color>
     <color name="reader_hero_end">#414E68</color>
     <color name="reader_soft_green">#302A35</color>
+    <color name="reader_soft_gold">#352F24</color>
     <color name="reader_glass_bar">#CC141A2A</color>
     <color name="reader_glass_bar_border">#1AFFFFFF</color>
     <color name="reader_glass_pill">#F22E364A</color>
     <color name="reader_glass_accent">#FF7866</color>
     <color name="reader_glass_inactive">#8A93A6</color>
+    <color name="reader_control_fill">#12FFFFFF</color>
+    <color name="reader_progress_track">#18FFFFFF</color>
     <color name="reader_background_top">#0F1420</color>
     <color name="reader_background_bottom">#101626</color>
     <color name="reader_glass_card">#222E3B50</color>
     <color name="reader_glass_card_border">#33FFFFFF</color>
     <color name="reader_button_fill">#A83D3B</color>
+    <color name="bookshelf_delete_danger">#FFB4A9</color>
+    <color name="bookshelf_delete_icon_background">#4B3136</color>
 </resources>

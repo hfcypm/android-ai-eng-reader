@@ -21,6 +21,8 @@ class SpringBottomNavBar @JvmOverloads constructor(
         setItems(
             newItems = listOf(
                 Item(MainTab.HOME, R.drawable.ic_nav_home, labelRes = R.string.tab_home),
+                Item(MainTab.BOOKSHELF, R.drawable.ic_bookshelf, labelRes = R.string.tab_bookshelf),
+                Item(MainTab.WORDS, R.drawable.ic_book_open, labelRes = R.string.tab_words),
                 Item(MainTab.MINE, R.drawable.ic_nav_mine, labelRes = R.string.tab_mine),
             ),
             selectedKey = MainTab.HOME,

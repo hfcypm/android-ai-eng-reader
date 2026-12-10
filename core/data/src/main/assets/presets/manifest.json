@@ -1,0 +1,17 @@
+[
+  {
+    "file": "aesops-fables.txt",
+    "title": "Aesop's Fables",
+    "author": "Aesop"
+  },
+  {
+    "file": "alices-adventures.txt",
+    "title": "Alice's Adventures in Wonderland",
+    "author": "Lewis Carroll"
+  },
+  {
+    "file": "o-henry-stories.txt",
+    "title": "Selected Stories",
+    "author": "O. Henry"
+  }
+]

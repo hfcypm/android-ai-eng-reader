@@ -45,6 +45,7 @@ include(":core:testing")
 include(":core:datastore")
 include(":core:database")
 include(":core:network")
+include(":core:reader")
 include(":core:data")
 
 // Shared visual language and UI building blocks.
@@ -53,4 +54,7 @@ include(":core:ui")
 
 // Business features. Never depend on each other directly.
 include(":feature:home")
+include(":feature:bookshelf")
+include(":feature:reader")
+include(":feature:words")
 include(":feature:mine")

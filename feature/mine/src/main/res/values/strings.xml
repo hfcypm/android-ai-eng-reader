@@ -1,4 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mine_title">我的</string>
-    <string name="mine_theme_mode">当前外观模式：%1$s</string>
+    <string name="mine_theme">主题模式</string>
+    <string name="mine_theme_system">跟随系统</string>
+    <string name="mine_theme_light">浅色</string>
+    <string name="mine_theme_dark">深色</string>
+    <string name="mine_vocab_level">生词透视等级（我过…）</string>
+    <string name="mine_vocab_hint">阅读时，超出该等级的单词将被浅灰标注</string>
+    <string name="mine_tts_rate">语速</string>
+    <string name="mine_font_size">正文字号</string>
+    <string name="mine_about">AI Eng Reader · 纯客户端 · ECDICT / Gutendex 开源数据</string>
 </resources>

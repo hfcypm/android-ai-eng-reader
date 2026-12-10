@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="words_title">生词本</string>
+    <string name="words_empty">还没有生词，阅读时点词即可加入</string>
+    <string name="words_review_start">开始复习</string>
+    <string name="words_review_due_fmt">%1$d 个词待复习</string>
+    <string name="words_review_none">今天没有到期的词</string>
+    <string name="words_reveal_hint">点击卡片查看释义</string>
+    <string name="words_grade_again">忘记</string>
+    <string name="words_grade_hard">困难</string>
+    <string name="words_grade_good">记得</string>
+    <string name="words_grade_easy">简单</string>
+    <string name="words_remove">删除生词</string>
+    <string name="words_due_now">待复习</string>
+    <string name="words_due_later">已排期</string>
+    <string name="words_review_finished">本轮复习完成</string>
+</resources>
