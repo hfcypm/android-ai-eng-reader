@@ -4,6 +4,7 @@ import com.hfcypm.reader.core.common.result.AppError
 import com.hfcypm.reader.core.common.result.AppResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
