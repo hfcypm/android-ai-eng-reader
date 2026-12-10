@@ -61,6 +61,8 @@ class BookshelfFragment : Fragment() {
                         binding.bookshelfImportProgress.isVisible = state.importRunning
                         binding.bookshelfImportBar.progress = state.importPercent
                         binding.bookshelfImportText.text = state.importMessage
+                        binding.bookshelfEmptyMessage.text =
+                            state.seedMessage ?: getString(R.string.bookshelf_empty)
                     }
                 }
             }

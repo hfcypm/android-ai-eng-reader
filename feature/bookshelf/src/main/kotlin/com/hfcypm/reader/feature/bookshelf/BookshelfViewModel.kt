@@ -27,6 +27,8 @@ data class BookshelfUiState(
     val importMessage: String = "",
     val importPercent: Int = 0,
     val error: String? = null,
+    /** Diagnosis shown in the empty state when bundled presets failed to install. */
+    val seedMessage: String? = null,
 )
 
 @HiltViewModel
@@ -44,8 +46,16 @@ class BookshelfViewModel @Inject constructor(
     val uiState: StateFlow<BookshelfUiState> = _uiState.asStateFlow()
 
     init {
-        // First-launch install of the bundled readers; no-op once anything is on the shelf.
-        viewModelScope.launch { seedPresetsUseCase() }
+        // Idempotent install of the bundled readers: skips installed books and
+        // repairs a partial install on every launch.
+        viewModelScope.launch {
+            val result = seedPresetsUseCase()
+            if (!result.ok) {
+                val message = result.error?.let { "内置读物安装失败：$it" }
+                    ?: "内置读物安装不完整（失败 ${result.failed} 本），重新打开应用可重试"
+                _uiState.update { it.copy(seedMessage = message) }
+            }
+        }
     }
 
     fun importFromUri(uri: Uri) {

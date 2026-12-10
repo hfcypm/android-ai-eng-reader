@@ -92,11 +92,15 @@ class BookImporter @Inject constructor(
         }
     }
 
+    /** True when a book with this id is already on the shelf — used to make seeding idempotent. */
+    suspend fun exists(bookId: String): Boolean = bookDao.getBook(bookId) != null
+
     suspend fun importFile(
         file: File,
         displayName: String,
         source: BookSource,
         author: String? = null,
+        bookId: String? = null,
         onProgress: (BookImportProgress) -> Unit = {},
     ): AppResult<Book> = withContext(ioDispatcher) {
         try {
@@ -104,7 +108,8 @@ class BookImporter @Inject constructor(
             val parsed = bookParser.parse(file, displayName) { percent, message ->
                 onProgress(BookImportProgress(10 + percent * 70 / 100, message))
             }
-            val id = "${source.name.lowercase()}_${UUID.randomUUID()}"
+            val id = bookId?.takeIf { it.isNotBlank() }
+                ?: "${source.name.lowercase()}_${UUID.randomUUID()}"
             finishImport(id, parsed, file.absolutePath, source, author, onProgress)
         } catch (error: BookParseException) {
             AppResult.Failure(AppError("PARSE_FAILED", error.message ?: "文件解析失败"))

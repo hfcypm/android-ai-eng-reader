@@ -87,9 +87,13 @@
             android:src="@drawable/ic_empty_reading" />
 
         <TextView
+            android:id="@+id/bookshelfEmptyMessage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
+            android:gravity="center"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
             android:text="@string/bookshelf_empty"
             android:textColor="@color/reader_muted"
             android:textSize="15sp" />

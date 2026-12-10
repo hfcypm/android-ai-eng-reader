@@ -7,6 +7,7 @@ import com.hfcypm.reader.core.data.seed.SeedPresets
 import com.hfcypm.reader.core.database.dao.BookDao
 import com.hfcypm.reader.core.database.entity.BookEntity
 import com.hfcypm.reader.core.domain.repository.BookRepository
+import com.hfcypm.reader.core.domain.repository.PresetSeedResult
 import com.hfcypm.reader.core.model.Book
 import com.hfcypm.reader.core.model.BookChapter
 import com.hfcypm.reader.core.model.BookImportProgress
@@ -76,8 +77,5 @@ class DefaultBookRepository @Inject constructor(
         bookDao.updateProgress(bookId, progress, chapterIndex)
     }
 
-    override suspend fun seedPresetsIfEmpty() {
-        if (bookDao.count() > 0) return
-        seedPresets.seed()
-    }
+    override suspend fun ensurePresets(): PresetSeedResult = seedPresets.seed()
 }

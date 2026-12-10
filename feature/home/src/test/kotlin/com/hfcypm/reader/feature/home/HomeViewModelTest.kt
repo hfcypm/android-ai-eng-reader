@@ -3,6 +3,7 @@ package com.hfcypm.reader.feature.home
 import com.hfcypm.reader.core.common.result.AppResult
 import com.hfcypm.reader.core.domain.repository.BookRepository
 import com.hfcypm.reader.core.domain.repository.CatalogRepository
+import com.hfcypm.reader.core.domain.repository.PresetSeedResult
 import com.hfcypm.reader.core.domain.usecase.DownloadCatalogBookUseCase
 import com.hfcypm.reader.core.domain.usecase.ObserveBooksUseCase
 import com.hfcypm.reader.core.domain.usecase.SeedPresetsUseCase
@@ -39,8 +40,9 @@ class HomeViewModelTest {
         override suspend fun loadChapters(bookId: String): AppResult<List<BookChapter>> =
             AppResult.Success(emptyList())
         override suspend fun updateReadingProgress(bookId: String, progress: Int, chapterIndex: Int) = Unit
-        override suspend fun seedPresetsIfEmpty() {
+        override suspend fun ensurePresets(): PresetSeedResult {
             seeded = true
+            return PresetSeedResult(installed = 3, skipped = 0, failed = 0)
         }
     }
 
