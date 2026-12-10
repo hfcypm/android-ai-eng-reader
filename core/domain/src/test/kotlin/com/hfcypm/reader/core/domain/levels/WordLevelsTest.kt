@@ -1,3 +1,8 @@
+/**
+ * WordLevelsTest.kt — 词汇等级判定测试
+ *
+ * 考纲标签/词频回退到等级序值与超纲判定。
+ */
 package com.hfcypm.reader.core.domain.levels
 
 import com.hfcypm.reader.core.model.VocabularyLevel

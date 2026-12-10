@@ -1,3 +1,11 @@
+/**
+ * BookImporter.kt — 书籍导入流水线（core:data）
+ *
+ * 职责：统一的导入管线：复制到私有存储 → 解析为标准化章节 →
+ * 计算 Flesch 阅读难度 → 建立正文索引 → 写入数据库。
+ * 本地 SAF 导入、目录下载、内置预置书三条入口共用本管线；
+ * 任一阶段失败/取消都会清理半成品文件与索引。
+ */
 package com.hfcypm.reader.core.data.repository
 
 import android.content.Context
@@ -28,8 +36,8 @@ import javax.inject.Singleton
 import kotlin.math.absoluteValue
 
 /**
- * Shared import pipeline: copy → parse → grade readability → index chapters → persist.
- * Used by local SAF imports, catalog downloads and bundled presets.
+ * 共享导入管线：复制 → 解析 → 难度分级 → 建立章节索引 → 持久化。
+ * 本地 SAF 导入、目录下载与内置预置书均复用此管线。
  */
 @Singleton
 class BookImporter @Inject constructor(
@@ -39,6 +47,11 @@ class BookImporter @Inject constructor(
     @ApplicationContext private val context: Context,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
+
+    /**
+     * 从 Uri（SAF 选择器返回的 content:// 等）导入文档。
+     * 失败/取消时清理已复制文件与半成品索引。
+     */
     suspend fun importFromUri(
         source: String,
         onProgress: (BookImportProgress) -> Unit = {},
@@ -48,6 +61,7 @@ class BookImporter @Inject constructor(
         var copiedFile: File? = null
         try {
             val uri = Uri.parse(source)
+            // 解析显示名与扩展名；扩展名缺失时按 MIME 猜测
             val displayName = queryDisplayName(uri) ?: uri.lastPathSegment.orEmpty()
             val extension = BookFormats.extensionOf(displayName).ifBlank {
                 extensionFromMime(context.contentResolver.getType(uri))
@@ -59,10 +73,12 @@ class BookImporter @Inject constructor(
             }
             onProgress(BookImportProgress(3, "正在准备导入"))
             directory.mkdirs()
+            // 阶段一：复制到应用私有存储（进度 5%-40%）
             val target = File(directory, "source.$extension").also { copiedFile = it }
             copyToPrivateStorage(uri, target) { percent ->
                 onProgress(BookImportProgress(5 + percent * 35 / 100, "正在复制文件到书架 · $percent%"))
             }
+            // 阶段二：解析为标准化章节（进度 42%-80%）
             onProgress(BookImportProgress(42, "正在解析 ${BookFormats.displayName(extension)}"))
             val parserName = if (BookFormats.extensionOf(displayName).isBlank()) {
                 "${displayName.ifBlank { "book" }}.$extension"
@@ -72,9 +88,11 @@ class BookImporter @Inject constructor(
             val parsed = bookParser.parse(target, parserName) { percent, message ->
                 onProgress(BookImportProgress(42 + percent * 38 / 100, message))
             }
+            // 阶段三：难度分级 + 入库（进度 84%-100%）
             onProgress(BookImportProgress(84, "正在计算阅读难度"))
             finishImport(id, parsed, target.absolutePath, BookSource.LOCAL, null, onProgress)
         } catch (cancelled: CancellationException) {
+            // 取消也视为失败：清理半成品，避免残留垃圾文件
             copiedFile?.delete()
             directory.deleteRecursively()
             contentStore.delete(id)
@@ -92,9 +110,16 @@ class BookImporter @Inject constructor(
         }
     }
 
-    /** True when a book with this id is already on the shelf — used to make seeding idempotent. */
+    /** 该 id 的书是否已入库——预置书种子据此实现幂等。 */
     suspend fun exists(bookId: String): Boolean = bookDao.getBook(bookId) != null
 
+    /**
+     * 从本地文件导入（预置书/目录下载入口）。
+     *
+     * @param source 书籍来源（PRESET/GUTENDEX/LOCAL）
+     * @param author 作者覆盖（元数据缺失时使用）
+     * @param bookId 指定稳定 id（预置书用 preset_<文件名>；null 时自动生成 UUID）
+     */
     suspend fun importFile(
         file: File,
         displayName: String,
@@ -118,6 +143,10 @@ class BookImporter @Inject constructor(
         }
     }
 
+    /**
+     * 导入收尾：难度分级 → 建立正文索引 → 组装实体并 upsert 入库。
+     * 稳定 id 保证重复导入同一本书是幂等覆盖而非重复建行。
+     */
     private suspend fun finishImport(
         id: String,
         parsed: com.hfcypm.reader.core.reader.ParsedBook,
@@ -147,7 +176,7 @@ class BookImporter @Inject constructor(
             wordCount = parsed.wordCount,
             importedAt = System.currentTimeMillis(),
             lastReadChapter = 0,
-            shelfOrder = bookDao.count(),
+            shelfOrder = bookDao.count(), // 新书排在书架末尾
             source = source.name,
             difficultyScore = readability.score,
             difficultyLevel = readability.level.name,
@@ -157,17 +186,20 @@ class BookImporter @Inject constructor(
         return AppResult.Success(entity.toDomain())
     }
 
+    /** 无摘要时取首章正文前 120 字作为简介。 */
     private fun summaryOf(chapters: List<BookChapter>): String {
         val first = chapters.firstOrNull()?.content.orEmpty()
         val compact = first.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
         return if (compact.length <= 120) compact else compact.take(120).trimEnd() + "…"
     }
 
+    /** 按书名哈希从调色板取稳定的封面色块。 */
     private fun coverColorFor(title: String): Long {
         val palette = listOf(0xFF3F5968, 0xFF7A5C48, 0xFF4C6B57, 0xFF6B4C6B, 0xFF2F5D7C, 0xFF8A6D3B)
         return palette[(title.hashCode().absoluteValue) % palette.size]
     }
 
+    /** 查询 Uri 的显示文件名（file:// 直接取路径末段）。 */
     private fun queryDisplayName(uri: Uri): String? {
         if (uri.scheme == "file") return uri.lastPathSegment
         return runCatching {
@@ -184,6 +216,7 @@ class BookImporter @Inject constructor(
         }.getOrNull()
     }
 
+    /** 查询 Uri 的文件大小（未知返回 -1）。 */
     private fun querySize(uri: Uri): Long {
         return runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
@@ -194,13 +227,14 @@ class BookImporter @Inject constructor(
         }.getOrDefault(-1L)
     }
 
+    /** 把 Uri 内容复制到私有存储，按字节数回调百分比进度。 */
     private fun copyToPrivateStorage(uri: Uri, target: File, onProgress: (Int) -> Unit) {
         val total = querySize(uri)
         val input = context.contentResolver.openInputStream(uri)
             ?: throw BookParseException("无法读取所选文件")
         input.use { source ->
             target.outputStream().use { output ->
-                val buffer = ByteArray(64 * 1024)
+                val buffer = ByteArray(64 * 1024) // 64KB 复制缓冲区
                 var copied = 0L
                 var lastPercent = -1
                 while (true) {
@@ -210,17 +244,19 @@ class BookImporter @Inject constructor(
                     copied += read
                     if (total > 0) {
                         val percent = (copied * 100 / total).toInt().coerceIn(0, 100)
+                        // 仅在百分比变化时回调，避免刷屏
                         if (percent != lastPercent) {
                             lastPercent = percent
                             onProgress(percent)
                         }
                     }
                 }
-                if (total <= 0) onProgress(100)
+                if (total <= 0) onProgress(100) // 大小未知时最后直接报满
             }
         }
     }
 
+    /** MIME 类型 → 扩展名猜测（识别不了返回空串）。 */
     private fun extensionFromMime(mime: String?): String = when (mime) {
         "text/plain" -> "txt"
         "text/markdown", "text/x-markdown" -> "md"

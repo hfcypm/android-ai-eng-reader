@@ -1,3 +1,11 @@
+/**
+ * LocalBookParser.kt — 多格式电子书解析器（core:reader）
+ *
+ * 职责：把系统文件选择器可选的各种格式统一解析为标准化章节模型
+ * [ParsedBook]：TXT/Markdown（编码识别 + 正则切章）、EPUB（zip+OPF）、
+ * PDF（pdfbox）、MOBI/AZW（PalmDOC 解压）、FB2、HTML、DOCX、ODT、RTF。
+ * 解析失败抛 [BookParseException]，由导入层转为用户可读的错误提示。
+ */
 package com.hfcypm.reader.core.reader
 
 import android.content.Context
@@ -18,10 +26,11 @@ import java.util.Locale
 import java.util.zip.ZipFile
 import javax.inject.Inject
 
-/** Converts the formats offered by the system file picker into a common chapter model. */
+/** 把文件选择器提供的各种格式转换为统一的章节模型。 */
 class LocalBookParser @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
+    /** 统一解析入口：按文件扩展名分派到对应格式的解析器。 */
     fun parse(
         file: File,
         originalName: String,
@@ -46,6 +55,7 @@ class LocalBookParser @Inject constructor(
         }
     }
 
+    /** TXT/LOG 解码（自动识别编码）后按章节标题切章。 */
     private fun parseText(
         file: File,
         fallbackTitle: String,
@@ -58,6 +68,7 @@ class LocalBookParser @Inject constructor(
         return textResult(fallbackTitle, chapters, "TXT")
     }
 
+    /** Markdown：按 # 标题切章，链接/图片标记清洗为舒适阅读的纯文本。 */
     private fun parseMarkdown(
         file: File,
         fallbackTitle: String,
@@ -65,7 +76,7 @@ class LocalBookParser @Inject constructor(
     ): ParsedBook {
         onProgress(35, "正在解析 Markdown 文档")
         val text = BookTextUtils.decode(file.readBytes())
-        // Accept ordinary Markdown headings; links/images are simplified for comfortable reading.
+        // 接受普通 Markdown 标题；链接/图片标记清洗简化，便于舒适阅读。
         val markdownHeading = Regex("(?m)^#{1,6}\\s+.+$")
         val matches = markdownHeading.findAll(text).toList()
         val chapters = mutableListOf<BookChapter>()
@@ -85,6 +96,7 @@ class LocalBookParser @Inject constructor(
         return textResult(fallbackTitle, requireChapters(chapters, "Markdown 中没有可读取的正文"), "Markdown")
     }
 
+    /** EPUB：读 container.xml → OPF 清单 → 按 spine 顺序抽取各章节正文。 */
     private fun parseEpub(
         file: File,
         fallbackTitle: String,
@@ -143,6 +155,7 @@ class LocalBookParser @Inject constructor(
         )
     }
 
+    /** PDF：pdfbox 逐页抽取文本，按页聚合为章节。 */
     private fun parsePdf(
         file: File,
         fallbackTitle: String,
@@ -180,6 +193,7 @@ class LocalBookParser @Inject constructor(
         }
     }
 
+    /** MOBI/AZW：PalmDOC 解压 + EXTH 元数据提取后切章。 */
     private fun parseMobi(
         file: File,
         fallbackTitle: String,
@@ -194,6 +208,7 @@ class LocalBookParser @Inject constructor(
             throw BookParseException("无法识别该 MOBI/AZW 文件结构")
         }
         val offsets = IntArray(recordCount) { index -> u32(bytes, 78 + index * 8).toInt() }
+        /** 读取第 index 条记录的原始字节。 */
         fun record(index: Int): ByteArray {
             val start = offsets[index]
             val end = if (index + 1 < recordCount) offsets[index + 1] else bytes.size
@@ -239,6 +254,7 @@ class LocalBookParser @Inject constructor(
         )
     }
 
+    /** FB2（XML 格式）：按 section 元素聚合为章节。 */
     private fun parseFb2(
         file: File,
         fallbackTitle: String,
@@ -278,6 +294,7 @@ class LocalBookParser @Inject constructor(
         )
     }
 
+    /** 递归收集 FB2 的一个 section 节点为章节（含子 section）。 */
     private fun collectFb2Section(section: Element, output: MutableList<BookChapter>) {
         val title = section.children().firstOrNull { it.tagName().equals("title", true) }?.wholeText()
             ?.trim()?.takeIf { it.isNotBlank() }
@@ -292,6 +309,7 @@ class LocalBookParser @Inject constructor(
         nested.forEach { collectFb2Section(it, output) }
     }
 
+    /** HTML/XHTML：Jsoup 抽正文，按 h1-h3 标题切章。 */
     private fun parseHtml(
         file: File,
         fallbackTitle: String,
@@ -312,6 +330,7 @@ class LocalBookParser @Inject constructor(
         )
     }
 
+    /** DOCX：解析 word/document.xml 抽取段落文本。 */
     private fun parseDocx(
         file: File,
         fallbackTitle: String,
@@ -335,6 +354,7 @@ class LocalBookParser @Inject constructor(
         )
     }
 
+    /** ODT：解析 content.xml 抽取段落文本。 */
     private fun parseOdt(
         file: File,
         fallbackTitle: String,
@@ -358,6 +378,7 @@ class LocalBookParser @Inject constructor(
         )
     }
 
+    /** RTF：轻量剥掉控制字后按章节标题切章。 */
     private fun parseRtf(
         file: File,
         fallbackTitle: String,
@@ -370,6 +391,7 @@ class LocalBookParser @Inject constructor(
         return textResult(fallbackTitle, chapters, "RTF")
     }
 
+    /** 组装解析结果（标题兜底为文件名）。 */
     private fun textResult(title: String, chapters: List<BookChapter>, format: String) = ParsedBook(
         title = title,
         author = "佚名",
@@ -378,11 +400,13 @@ class LocalBookParser @Inject constructor(
         chapters = chapters,
     )
 
+    /** 章节为空时抛出带用户可读信息的解析异常。 */
     private fun requireChapters(chapters: List<BookChapter>, message: String): List<BookChapter> {
         if (chapters.isEmpty() || chapters.all { it.content.isBlank() }) throw BookParseException(message)
         return chapters.mapIndexed { index, chapter -> chapter.copy(index = index) }
     }
 
+    /** OPF 清单数据：manifest（id→路径）与 spine（阅读顺序）。 */
     private data class OpfMetadata(
         val title: String?,
         val creator: String?,
@@ -391,6 +415,7 @@ class LocalBookParser @Inject constructor(
         val spine: List<String>,
     )
 
+    /** 解析 META-INF/container.xml 得到 OPF 清单路径。 */
     private fun parseContainer(bytes: ByteArray): String {
         val parser = newXmlParser(bytes)
         while (parser.eventType != XmlPullParser.END_DOCUMENT) {
@@ -403,6 +428,7 @@ class LocalBookParser @Inject constructor(
         throw BookParseException("EPUB container.xml 中没有 rootfile")
     }
 
+    /** 解析 OPF：元数据（书名/作者）+ manifest + spine。 */
     private fun parseOpf(bytes: ByteArray): OpfMetadata {
         val parser = newXmlParser(bytes)
         var title: String? = null
@@ -437,12 +463,14 @@ class LocalBookParser @Inject constructor(
         )
     }
 
+    /** 创建宽容模式的 XmlPullParser（容忍命名空间）。 */
     private fun newXmlParser(bytes: ByteArray): XmlPullParser {
         val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()
         parser.setInput(bytes.inputStream(), null)
         return parser
     }
 
+    /** 读取当前元素的文本内容。 */
     private fun readElementText(parser: XmlPullParser): String {
         val result = StringBuilder()
         while (parser.eventType != XmlPullParser.END_DOCUMENT) {
@@ -454,6 +482,7 @@ class LocalBookParser @Inject constructor(
         return result.toString()
     }
 
+    /** 把 OPF 目录与 href 拼成 zip 内的绝对路径（处理 ../ 相对引用）。 */
     private fun resolveZipPath(directory: String, href: String): String {
         val raw = if (directory.isBlank()) href else "$directory/$href"
         val parts = ArrayDeque<String>()
@@ -467,19 +496,23 @@ class LocalBookParser @Inject constructor(
         return parts.joinToString("/")
     }
 
+    /** 按条目名读取 zip 内容（不存在返回 null）。 */
     private fun ZipFile.readEntry(name: String): ByteArray? {
         val entry = getEntry(name) ?: getEntry(decodePath(name)) ?: return null
         return getInputStream(entry).use { it.readBytes() }
     }
 
+    /** 大小写不敏感地查找 zip 条目（EPUB 内路径大小写常不一致）。 */
     private fun ZipFile.findEntry(path: String) = entries().asSequence().firstOrNull {
         !it.isDirectory && (it.name == path || it.name.endsWith("/$path") || decodePath(it.name) == path)
     }
 
+    /** zip 内路径 URL 解码（href 可能是 %20 形式）。 */
     private fun decodePath(path: String): String = runCatching {
         URLDecoder.decode(path.replace("+", "%2B"), "UTF-8")
     }.getOrDefault(path)
 
+    /** 清洗 Markdown 语法（链接/图片/加粗等标记），保留可读文本。 */
     private fun cleanMarkdown(text: String): String = text.lineSequence().joinToString("\n") { line ->
         line.replace(Regex("^#{1,6}\\s*"), "")
             .replace(Regex("!\\[([^]]*)]\\([^)]*\\)"), "${'\$'}1")
@@ -489,6 +522,7 @@ class LocalBookParser @Inject constructor(
             .trimEnd()
     }.trim()
 
+    /** 解析 ODT content.xml：段落文本拼接。 */
     private fun parseOdtContent(bytes: ByteArray): String {
         val parser = newXmlParser(bytes)
         val paragraphs = mutableListOf<String>()
@@ -525,6 +559,7 @@ class LocalBookParser @Inject constructor(
         return paragraphs.filter { it.isNotBlank() }.joinToString("\n\n")
     }
 
+    /** 解析 DOCX word/document.xml：按段落抽取文本。 */
     private fun parseWordDocument(bytes: ByteArray): String {
         val parser = newXmlParser(bytes)
         val paragraphs = mutableListOf<String>()
@@ -551,6 +586,7 @@ class LocalBookParser @Inject constructor(
         return paragraphs.filter { it.isNotBlank() }.joinToString("\n\n")
     }
 
+    /** 解析 OOXML docProps/core.xml 元数据（书名/作者）。 */
     private fun parseCoreProperties(bytes: ByteArray): Map<String, String> {
         val parser = newXmlParser(bytes)
         val values = mutableMapOf<String, String>()
@@ -565,6 +601,7 @@ class LocalBookParser @Inject constructor(
         return values
     }
 
+    /** 轻量 RTF 解析：剥掉控制字/组，还原文本（十六进制转义按 ANSI 解码）。 */
     private fun stripRtf(input: String): String {
         val output = StringBuilder()
         var index = 0
@@ -612,6 +649,7 @@ class LocalBookParser @Inject constructor(
             .trim()
     }
 
+    /** 从 Palm 头读取完整书名（MOBI FullName 偏移）。 */
     private fun readPalmFullName(header: ByteArray, mobiHeaderLength: Int): String? {
         val base = 16
         if (base + 96 > header.size) return null
@@ -622,6 +660,7 @@ class LocalBookParser @Inject constructor(
         } else null
     }
 
+    /** 解析 EXTH 元数据头（100=作者 503=更新书名等）。 */
     private fun readExth(header: ByteArray, mobiHeaderLength: Int): Map<Int, List<String>> {
         val exthStart = 16 + mobiHeaderLength
         if (exthStart + 12 > header.size) return emptyMap()
@@ -641,6 +680,7 @@ class LocalBookParser @Inject constructor(
         return result
     }
 
+    /** PalmDOC LZ77 变体解压（MOBI 正文压缩算法）。 */
     private fun decompressPalmDoc(input: ByteArray): ByteArray {
         val output = ArrayList<Byte>(input.size * 2)
         var index = 0
@@ -672,9 +712,11 @@ class LocalBookParser @Inject constructor(
         return output.toByteArray()
     }
 
+    /** 大端序读 2 字节无符号整数。 */
     private fun u16(bytes: ByteArray, offset: Int): Int =
         ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
 
+    /** 大端序读 4 字节无符号整数（Long 承载防溢出）。 */
     private fun u32(bytes: ByteArray, offset: Int): Long =
         ((bytes[offset].toLong() and 0xFF) shl 24) or
             ((bytes[offset + 1].toLong() and 0xFF) shl 16) or
@@ -682,5 +724,6 @@ class LocalBookParser @Inject constructor(
             (bytes[offset + 3].toLong() and 0xFF)
 }
 
+/** 读取 zip 条目原始字节。 */
 private fun ZipFile.readEntryBytes(entry: java.util.zip.ZipEntry): ByteArray =
     getInputStream(entry).use { it.readBytes() }

@@ -1,3 +1,8 @@
+/**
+ * BookTextUtilsTest.kt — 纯文本处理测试
+ *
+ * 编码解码与中英文章节切分。
+ */
 package com.hfcypm.reader.core.reader
 
 import com.google.common.truth.Truth.assertThat

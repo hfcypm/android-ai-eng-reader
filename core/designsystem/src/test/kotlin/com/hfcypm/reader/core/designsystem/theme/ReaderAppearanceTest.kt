@@ -1,3 +1,8 @@
+/**
+ * ReaderAppearanceTest.kt — 皮肤管理测试
+ *
+ * 皮肤存取持久化与 ThemeOverlay 应用。
+ */
 package com.hfcypm.reader.core.designsystem.theme
 
 import android.content.Context

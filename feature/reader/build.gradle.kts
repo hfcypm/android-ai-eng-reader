@@ -1,3 +1,5 @@
+// feature/reader/build.gradle.kts — feature:reader 构建脚本
+// 阅读器功能模块。
 plugins {
     alias(libs.plugins.reader.android.feature)
 }

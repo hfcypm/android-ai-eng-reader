@@ -1,3 +1,8 @@
+/**
+ * ArticleSanitizerTest.kt — HTML 正文提取测试
+ *
+ * 过短文章拒绝与文本抽取。
+ */
 package com.hfcypm.reader.core.reader
 
 import com.hfcypm.reader.core.common.result.AppResult

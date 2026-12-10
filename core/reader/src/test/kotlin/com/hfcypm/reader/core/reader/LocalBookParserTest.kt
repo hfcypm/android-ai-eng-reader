@@ -1,3 +1,8 @@
+/**
+ * LocalBookParserTest.kt — 多格式解析测试
+ *
+ * TXT/EPUB/Markdown 等格式的解析与切章。
+ */
 package com.hfcypm.reader.core.reader
 
 import com.google.common.truth.Truth.assertThat

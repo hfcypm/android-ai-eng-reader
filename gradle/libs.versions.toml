@@ -1,3 +1,5 @@
+# libs.versions.toml — 版本目录
+# 依赖版本与坐标的统一管理。
 [versions]
 androidDesugarJdkLibs = "2.1.4"
 androidGradlePlugin = "8.9.0"

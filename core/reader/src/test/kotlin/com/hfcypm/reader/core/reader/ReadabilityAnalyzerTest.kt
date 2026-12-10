@@ -1,3 +1,8 @@
+/**
+ * ReadabilityAnalyzerTest.kt — 可读性分级测试
+ *
+ * Flesch 分值、难度分级与音节估算。
+ */
 package com.hfcypm.reader.core.reader
 
 import com.hfcypm.reader.core.model.DifficultyLevel

@@ -1,3 +1,10 @@
+/**
+ * PageCurlRenderer.kt — 仿真卷页渲染器（feature:reader）
+ *
+ * 职责：仿真翻页模式的纸张卷曲绘制：折叠页片、折痕阴影/高光、
+ * 卷角预览与按阅读主题调制的明暗着色。纯 Canvas 绘制，
+ * 不含手势逻辑（手势在 PageTurnView）。
+ */
 package com.hfcypm.reader.feature.reader
 
 import android.graphics.Bitmap
@@ -36,6 +43,7 @@ internal data class PageCurlCorner(
  * The lifted sheet is drawn as a separate mesh pass so its back always overlays the stationary
  * paper, including for top-left and bottom-left reverse turns.
  */
+/** 仿真卷页渲染器（纸张折叠几何 + 明暗着色）。 */
 internal class PageCurlRenderer(private val density: Float) {
     private val meshColumns = 48
     private val meshRows = 32
@@ -59,9 +67,11 @@ internal class PageCurlRenderer(private val density: Float) {
     }
     private val foldPath = Path()
 
+    /** 复位内部状态（当前无状态实现，保留接口）。 */
     fun clear() = Unit
 
     /** Convenience entry point used by previews/tests; interaction uses [drawCorner]. */
+    /** 绘制一次完整的卷页帧（当前页 + 翻起的页片）。 */
     fun draw(
         canvas: Canvas,
         destination: Bitmap,
@@ -86,6 +96,7 @@ internal class PageCurlRenderer(private val density: Float) {
         )
     }
 
+    /** 绘制右下角卷角预览（未翻页时的可抓取提示）。 */
     fun drawCorner(
         canvas: Canvas,
         destination: Bitmap,
@@ -146,6 +157,7 @@ internal class PageCurlRenderer(private val density: Float) {
         drawFoldLine(canvas, width, height, midX, midY, normalX, normalY, theme)
     }
 
+    /** 绘制翻起页片的单趟（正/反面）填充。 */
     private fun drawSheetPass(
         canvas: Canvas,
         bitmap: Bitmap,
@@ -212,6 +224,7 @@ internal class PageCurlRenderer(private val density: Float) {
         )
     }
 
+    /** 折痕处的投影（营造纸张厚度感）。 */
     private fun drawFoldShadow(
         canvas: Canvas,
         width: Float,
@@ -232,6 +245,7 @@ internal class PageCurlRenderer(private val density: Float) {
         canvas.restore()
     }
 
+    /** 折痕高光线。 */
     private fun drawFoldLine(
         canvas: Canvas,
         width: Float,
@@ -256,6 +270,7 @@ internal class PageCurlRenderer(private val density: Float) {
         canvas.drawPath(foldPath, edgePaint)
     }
 
+    /** 计算折痕线段两端点（折叠几何核心）。 */
     private fun foldEndpoints(
         width: Float,
         height: Float,
@@ -319,6 +334,7 @@ internal class PageCurlRenderer(private val density: Float) {
         )
     }
 
+    /** 按阅读主题生成中性明暗色（warm 偏暖/偏冷）。 */
     private fun neutralShade(shade: Float, theme: ReaderPageTheme, warm: Boolean): Int {
         val s = shade.coerceIn(0.45f, 1f)
         return when {
@@ -334,6 +350,7 @@ internal class PageCurlRenderer(private val density: Float) {
         }
     }
 
+    /** 按卷曲角度 theta 生成背面明暗色。 */
     private fun curlShade(theta: Float, theme: ReaderPageTheme): Int {
         val normalZ = cos(theta)
         val normalAlongFold = sin(theta)

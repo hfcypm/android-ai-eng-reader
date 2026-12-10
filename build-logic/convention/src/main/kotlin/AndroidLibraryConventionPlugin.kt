@@ -1,3 +1,8 @@
+/**
+ * AndroidLibraryConventionPlugin.kt — Android 库模块约定插件（build-logic）
+ *
+ * 统一 Kotlin Android 配置与通用测试依赖（junit/coroutines-test/truth）。
+ */
 import com.android.build.api.dsl.LibraryExtension
 import com.hfcypm.reader.buildlogic.AndroidBuildConfig
 import com.hfcypm.reader.buildlogic.configureKotlinAndroid
@@ -9,6 +14,7 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 
 class AndroidLibraryConventionPlugin : Plugin<Project> {
+    /** 应用插件：为模块装配该约定的构建配置。 */
     override fun apply(target: Project) {
         with(target) {
             apply(plugin = "com.android.library")

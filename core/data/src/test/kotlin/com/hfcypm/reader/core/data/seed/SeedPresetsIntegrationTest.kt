@@ -1,3 +1,8 @@
+/**
+ * SeedPresetsIntegrationTest.kt — 预置书种子集成测试（Robolectric）
+ *
+ * 安装管线、幂等重跑、残缺自愈与领域路径 observeBooks 验证。
+ */
 package com.hfcypm.reader.core.data.seed
 
 import android.content.Context

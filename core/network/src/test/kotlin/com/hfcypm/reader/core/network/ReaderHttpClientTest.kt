@@ -1,3 +1,8 @@
+/**
+ * ReaderHttpClientTest.kt — HTTP 客户端测试
+ *
+ * HTTPS/回环安全约束与请求封装行为。
+ */
 package com.hfcypm.reader.core.network
 
 import com.hfcypm.reader.core.common.result.AppResult

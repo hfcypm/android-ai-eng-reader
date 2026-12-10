@@ -1,3 +1,5 @@
+// core/testing/build.gradle.kts — core:testing 构建脚本
+// 测试工具（调度器规则/仓储假实现）。
 plugins {
     alias(libs.plugins.reader.jvm.library)
 }

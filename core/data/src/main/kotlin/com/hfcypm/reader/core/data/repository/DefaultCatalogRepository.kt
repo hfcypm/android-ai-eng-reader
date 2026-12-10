@@ -1,3 +1,9 @@
+/**
+ * DefaultCatalogRepository.kt — 公版书目录仓储实现（core:data）
+ *
+ * 职责：实现 [CatalogRepository] 契约——Gutendex 目录搜索与下载。
+ * 下载完成后复用 [BookImporter] 管线导入书架（EPUB 优先，TXT 兜底）。
+ */
 package com.hfcypm.reader.core.data.repository
 
 import android.content.Context
@@ -17,6 +23,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
+/** 公版书目录仓储默认实现（数据源 Gutendex）。 */
 class DefaultCatalogRepository @Inject constructor(
     private val gutendexClient: GutendexClient,
     private val bookImporter: BookImporter,
@@ -24,6 +31,7 @@ class DefaultCatalogRepository @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : CatalogRepository {
 
+    /** 按关键字搜索 Gutendex 目录，DTO 映射为领域模型。 */
     override suspend fun search(query: String): AppResult<List<CatalogBook>> = withContext(ioDispatcher) {
         when (val response = gutendexClient.search(query)) {
             is AppResult.Failure -> response
@@ -31,6 +39,10 @@ class DefaultCatalogRepository @Inject constructor(
         }
     }
 
+    /**
+     * 下载目录书籍并导入书架：
+     * 下载全文（进度 5%-55%）→ 落盘 → 复用导入管线（55%-100%）。
+     */
     override suspend fun download(
         book: CatalogBook,
         onProgress: (BookImportProgress) -> Unit,
@@ -56,6 +68,7 @@ class DefaultCatalogRepository @Inject constructor(
         }
     }
 
+    /** Gutendex DTO → 目录领域模型（EPUB 下载链接优先，TXT 兜底）。 */
     private fun GutendexBookDto.toCatalogBook(): CatalogBook {
         val epub = formats.entries.firstOrNull { it.key.startsWith("application/epub+zip") }?.value
         val text = formats.entries.firstOrNull { it.key.startsWith("text/plain") }?.value

@@ -1,3 +1,5 @@
+// core/designsystem/build.gradle.kts — core:designsystem 构建脚本
+// 主题/皮肤/液态玻璃自定义视图。
 plugins {
     alias(libs.plugins.reader.android.library.viewbinding)
 }

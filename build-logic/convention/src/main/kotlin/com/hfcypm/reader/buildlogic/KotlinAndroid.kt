@@ -1,3 +1,8 @@
+/**
+ * KotlinAndroid.kt — Kotlin Android 通用构建配置工具（build-logic）
+ *
+ * JDK 版本、Kotlin 编译选项等共享配置函数。
+ */
 package com.hfcypm.reader.buildlogic
 
 import com.android.build.api.dsl.CommonExtension

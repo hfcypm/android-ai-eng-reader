@@ -1,3 +1,10 @@
+/**
+ * MineFragment.kt — 设置页视图（feature:mine）
+ *
+ * 职责：主题模式单选、词汇等级下拉、TTS 语速滑杆、字号滑杆。
+ * 关键防护：程序化更新视图时抑制回调（suppressUiCallbacks），
+ * 防止 RadioGroup/Spinner/Slider 的监听把回显值写回覆盖用户偏好。
+ */
 package com.hfcypm.reader.feature.mine
 
 import android.os.Bundle
@@ -18,19 +25,25 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/** 设置页 Fragment。 */
 @AndroidEntryPoint
 class MineFragment : Fragment() {
+
+    /** 设置页 ViewModel。 */
     private val viewModel: MineViewModel by viewModels()
 
-    /** Guards against programmatic view updates re-triggering their listeners into writes. */
+    /** 防止程序化更新视图时监听回调反向写入。 */
     private var suppressUiCallbacks = false
 
+    /** 创建视图。 */
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         FragmentMineBinding.inflate(inflater, container, false).root
 
+    /** 绑定各设置控件与状态回显。 */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentMineBinding.bind(view)
 
+        // 主题单选：用户点击才写入
         binding.mineThemeGroup.setOnCheckedChangeListener { _, checkedId ->
             if (suppressUiCallbacks) return@setOnCheckedChangeListener
             val mode = when (checkedId) {
@@ -41,6 +54,7 @@ class MineFragment : Fragment() {
             viewModel.setThemeMode(mode)
         }
 
+        // 词汇等级下拉
         val levelLabels = listOf(
             "初中 (中考)" to VocabularyLevel.BEGINNER,
             "高中 (高考)" to VocabularyLevel.HIGH_SCHOOL,
@@ -58,7 +72,7 @@ class MineFragment : Fragment() {
             override fun onItemSelected(parent: AdapterView<*>?, v: View?, position: Int, id: Long) {
                 if (suppressUiCallbacks) return
                 val target = levelLabels[position].second
-                // Spinner callbacks can be posted; only a genuine change may write.
+                // Spinner 回调可能被延迟派发：仅真实变化才写入。
                 if (viewModel.settings.value?.vocabularyLevel == target) return
                 viewModel.setVocabularyLevel(target)
             }
@@ -66,15 +80,18 @@ class MineFragment : Fragment() {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
 
+        // TTS 语速滑杆（仅用户拖动写入）
         binding.mineTtsRate.addOnChangeListener { _, value, fromUser ->
             binding.mineTtsRateValue.text = String.format("%.2fx", value)
             if (fromUser && !suppressUiCallbacks) viewModel.setTtsRate(value)
         }
+        // 字号滑杆（仅用户拖动写入）
         binding.mineFontSize.addOnChangeListener { _, value, fromUser ->
             binding.mineFontSizeValue.text = value.toInt().toString()
             if (fromUser && !suppressUiCallbacks) viewModel.setFontSize(value.toInt())
         }
 
+        // 设置状态回显（抑制回调，避免写回）
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.settings.collect { settings ->
@@ -104,7 +121,7 @@ class MineFragment : Fragment() {
         }
     }
 
-    /** Slider requires values aligned to stepSize (0.25) starting at valueFrom (0.75). */
+    /** Slider 要求值对齐 stepSize（0.25）自 valueFrom（0.75）起算，直接 setValue 会抛异常。 */
     private fun alignTtsRate(rate: Float): Float {
         val clamped = rate.coerceIn(0.75f, 1.5f)
         val steps = ((clamped - 0.75f) / 0.25f).roundToInt()

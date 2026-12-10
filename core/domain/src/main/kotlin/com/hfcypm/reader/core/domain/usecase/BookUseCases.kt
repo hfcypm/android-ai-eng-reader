@@ -1,3 +1,10 @@
+/**
+ * BookUseCases.kt — 书籍用例层（core:domain）
+ *
+ * 职责：对 [BookRepository]/[CatalogRepository] 的能力做面向业务的封装，
+ * 统一参数校验（书 id 非空、进度范围钳制等）。每个用例类职责单一，
+ * 由 Hilt 注入，ViewModel 只与用例交互。
+ */
 package com.hfcypm.reader.core.domain.usecase
 
 import com.hfcypm.reader.core.common.result.AppResult
@@ -11,19 +18,23 @@ import com.hfcypm.reader.core.model.CatalogBook
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
+/** 观察书架书籍列表。 */
 class ObserveBooksUseCase @Inject constructor(private val repository: BookRepository) {
     operator fun invoke(): Flow<List<Book>> = repository.observeBooks()
 }
 
+/** 观察单本书状态。 */
 class ObserveBookUseCase @Inject constructor(private val repository: BookRepository) {
     operator fun invoke(bookId: String): Flow<Book?> = repository.observeBook(bookId)
 }
 
+/** 加载全书章节列表。 */
 class LoadBookChaptersUseCase @Inject constructor(private val repository: BookRepository) {
     suspend operator fun invoke(bookId: String): AppResult<List<BookChapter>> =
         repository.loadChapters(bookId)
 }
 
+/** 更新阅读进度（进度钳制到 0-100，章节索引非负）。 */
 class UpdateReadingProgressUseCase @Inject constructor(private val repository: BookRepository) {
     suspend operator fun invoke(bookId: String, progress: Int, chapterIndex: Int) {
         require(bookId.isNotBlank()) { "Book id must not be blank" }
@@ -31,6 +42,7 @@ class UpdateReadingProgressUseCase @Inject constructor(private val repository: B
     }
 }
 
+/** 导入本地文档到书架（复制 + 解析 + 入库）。 */
 class ImportBookUseCase @Inject constructor(private val repository: BookRepository) {
     suspend operator fun invoke(
         source: String,
@@ -41,6 +53,7 @@ class ImportBookUseCase @Inject constructor(private val repository: BookReposito
     }
 }
 
+/** 从书架移除书籍。 */
 class RemoveBookUseCase @Inject constructor(private val repository: BookRepository) {
     suspend operator fun invoke(bookId: String) {
         require(bookId.isNotBlank()) { "Book id must not be blank" }
@@ -48,6 +61,7 @@ class RemoveBookUseCase @Inject constructor(private val repository: BookReposito
     }
 }
 
+/** 切换收藏状态（取当前值的反面）。 */
 class ToggleFavoriteUseCase @Inject constructor(private val repository: BookRepository) {
     suspend operator fun invoke(book: Book) {
         require(book.id.isNotBlank()) { "Book id must not be blank" }
@@ -55,6 +69,7 @@ class ToggleFavoriteUseCase @Inject constructor(private val repository: BookRepo
     }
 }
 
+/** 搜索 Gutendex 公版书目录。 */
 class SearchCatalogUseCase @Inject constructor(private val repository: CatalogRepository) {
     suspend operator fun invoke(query: String): AppResult<List<CatalogBook>> {
         require(query.isNotBlank()) { "Query must not be blank" }
@@ -62,6 +77,7 @@ class SearchCatalogUseCase @Inject constructor(private val repository: CatalogRe
     }
 }
 
+/** 下载目录书籍并导入书架。 */
 class DownloadCatalogBookUseCase @Inject constructor(private val repository: CatalogRepository) {
     suspend operator fun invoke(
         book: CatalogBook,
@@ -69,7 +85,7 @@ class DownloadCatalogBookUseCase @Inject constructor(private val repository: Cat
     ): AppResult<Book> = repository.download(book, onProgress)
 }
 
-/** Seeds the bundled preset readers on first launch. */
+/** 安装内置预置书（幂等种子，可安全地每次启动调用）。 */
 class SeedPresetsUseCase @Inject constructor(private val repository: BookRepository) {
     suspend operator fun invoke(): PresetSeedResult = repository.ensurePresets()
 }

@@ -1,3 +1,8 @@
+/**
+ * AppResultTest.kt — AppResult 单元测试
+ *
+ * 结果封装 Success/Failure 与 map 转换行为。
+ */
 package com.hfcypm.reader.core.common
 
 import com.hfcypm.reader.core.common.result.AppError

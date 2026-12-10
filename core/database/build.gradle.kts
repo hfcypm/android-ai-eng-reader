@@ -1,3 +1,5 @@
+// core/database/build.gradle.kts — core:database 构建脚本
+// Room 数据库与词典资产。
 plugins {
     alias(libs.plugins.reader.android.library)
     alias(libs.plugins.reader.android.room)

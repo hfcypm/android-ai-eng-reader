@@ -1,3 +1,8 @@
+/**
+ * WordTokenizerTest.kt — 分词工具测试
+ *
+ * 词区间、点词定位与原句捕获。
+ */
 package com.hfcypm.reader.core.reader
 
 import org.junit.Assert.assertEquals

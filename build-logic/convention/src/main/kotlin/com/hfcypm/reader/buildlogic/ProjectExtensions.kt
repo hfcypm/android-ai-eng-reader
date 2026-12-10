@@ -1,3 +1,8 @@
+/**
+ * ProjectExtensions.kt — Gradle Project 扩展（build-logic）
+ *
+ * 版本目录（libs.versions.toml）访问器。
+ */
 package com.hfcypm.reader.buildlogic
 
 import org.gradle.api.Project

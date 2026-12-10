@@ -1,3 +1,9 @@
+/**
+ * HomeViewModel.kt — 发现页 ViewModel（feature:home）
+ *
+ * 职责：组合发现页信息流（内置预置书 + Gutendex 搜索结果）、
+ * 处理搜索与下载（进度回传），并在初始化时幂等安装预置书。
+ */
 package com.hfcypm.reader.feature.home
 
 import androidx.lifecycle.ViewModel
@@ -22,13 +28,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Rows of the discovery feed: bundled presets first, then Gutendex results. */
+/** 发现页信息流行：先内置预置书分区，后 Gutendex 搜索结果分区。 */
 sealed interface DiscoveryRow {
+
+    /** 分区标题行。 */
     data class Header(val title: String) : DiscoveryRow
+
+    /** 预置书行（已上架，点击阅读）。 */
     data class Preset(val book: Book) : DiscoveryRow
+
+    /** 目录书行（点击下载）。 */
     data class Remote(val book: CatalogBook) : DiscoveryRow
 }
 
+/** 发现页 UI 状态：搜索词/结果/错误 + 下载进度。 */
 data class DiscoverUiState(
     val query: String = "",
     val searching: Boolean = false,
@@ -39,6 +52,7 @@ data class DiscoverUiState(
     val results: List<CatalogBook> = emptyList(),
 )
 
+/** 发现页 ViewModel。 */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     observeBooksUseCase: ObserveBooksUseCase,
@@ -46,13 +60,17 @@ class HomeViewModel @Inject constructor(
     private val searchCatalogUseCase: SearchCatalogUseCase,
     private val downloadCatalogBookUseCase: DownloadCatalogBookUseCase,
 ) : ViewModel() {
+
+    /** 预置书流（只保留 PRESET 来源）。 */
     private val presets = observeBooksUseCase()
         .map { books -> books.filter { it.source == BookSource.PRESET } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** UI 状态流。 */
     private val _uiState = MutableStateFlow(DiscoverUiState())
     val uiState: StateFlow<DiscoverUiState> = _uiState.asStateFlow()
 
+    /** 信息流组合：预置书分区 + 搜索结果分区。 */
     val rows: StateFlow<List<DiscoveryRow>> =
         combine(presets, _uiState) { presetBooks, state ->
             buildList {
@@ -68,13 +86,16 @@ class HomeViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
+        // 幂等安装预置书（首页推荐区直接展示）
         viewModelScope.launch { seedPresetsUseCase() }
     }
 
+    /** 更新搜索词。 */
     fun setQuery(query: String) {
         _uiState.update { it.copy(query = query) }
     }
 
+    /** 执行 Gutendex 搜索。 */
     fun search() {
         val query = _uiState.value.query.trim()
         if (query.isBlank()) return
@@ -91,6 +112,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** 下载目录书并导入书架（进度实时回传）。 */
     fun download(book: CatalogBook) {
         viewModelScope.launch {
             _uiState.update {

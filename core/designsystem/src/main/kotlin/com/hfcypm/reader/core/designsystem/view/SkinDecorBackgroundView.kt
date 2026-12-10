@@ -1,3 +1,10 @@
+/**
+ * SkinDecorBackgroundView.kt — 节日皮肤装饰背景（core:designsystem）
+ *
+ * 职责：按当前 [ReaderSkin] 绘制全屏装饰背景：春节灯笼、圣诞、
+ * 万圣、中秋、七夕、端午等主题粒子/图案，支持"减少动态效果"
+ * 系统设置；主题色变化时刷新着色器。
+ */
 package com.hfcypm.reader.core.designsystem.view
 
 import android.animation.ValueAnimator
@@ -31,6 +38,7 @@ import kotlin.math.sin
  * - Non-interactive (`isClickable = false`, `importantForAccessibility = NO`)
  * - Respects system `ANIMATOR_DURATION_SCALE == 0f` (`prefers-reduced-motion` equivalent)
  */
+/** 节日皮肤装饰背景绘制视图。 */
 class SkinDecorBackgroundView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -90,6 +98,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         rebuildBackgroundShader(w, h)
     }
 
+    /** 按尺寸重建背景渐变着色器。 */
     private fun rebuildBackgroundShader(w: Int, h: Int) {
         if (w <= 0 || h <= 0) return
         cachedWidth = w
@@ -108,11 +117,13 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         )
     }
 
+    /** 主题/皮肤色变化后刷新着色器与配色。 */
     fun refreshThemeColors() {
         rebuildBackgroundShader(width, height)
         invalidate()
     }
 
+    /** 系统是否开启了"减少动态效果"。 */
     private fun isReducedMotion(): Boolean {
         val scale = runCatching {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
@@ -120,6 +131,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         return scale == 0f
     }
 
+    /** 按可见性与动态效果设置启停装饰动画。 */
     private fun updateAnimatorState() {
         if (!isAttachedToWindow || skin in setOf(ReaderSkin.CLASSIC, ReaderSkin.GREEN, ReaderSkin.OCEAN, ReaderSkin.AMBER) || isReducedMotion()) {
             ticker.cancel()
@@ -156,6 +168,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         }
     }
 
+    /** 春节皮肤：灯笼 + 飘落装饰。 */
     private fun drawSpringFestival(canvas: Canvas, w: Float, h: Float, dp: Float, dark: Boolean) {
         // Warm golden top glow
         shapePaint.shader = RadialGradient(
@@ -190,6 +203,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         }
     }
 
+    /** 绘制单个摆动灯笼（含流苏）。 */
     private fun drawLantern(canvas: Canvas, anchorX: Float, anchorY: Float, widthPx: Float, angleDeg: Float) {
         canvas.save()
         canvas.translate(anchorX, anchorY)
@@ -236,6 +250,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         canvas.restore()
     }
 
+    /** 圣诞皮肤：雪花飘落。 */
     private fun drawChristmas(canvas: Canvas, w: Float, h: Float, dp: Float, dark: Boolean) {
         // String of holiday fairy lights across top
         strokePaint.color = if (dark) 0x66FFFFFF else 0x8816382A.toInt()
@@ -277,6 +292,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         }
     }
 
+    /** 万圣皮肤：蝙蝠/南瓜点缀。 */
     private fun drawHalloween(canvas: Canvas, w: Float, h: Float, dp: Float, dark: Boolean) {
         // Moon top-right
         val moonX = w * 0.84f
@@ -316,6 +332,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         }
     }
 
+    /** 中秋皮肤：圆月 + 星点。 */
     private fun drawMidAutumn(canvas: Canvas, w: Float, h: Float, dp: Float, dark: Boolean) {
         // Full moon
         val moonX = w * 0.82f
@@ -349,6 +366,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         }
     }
 
+    /** 七夕皮肤：星桥/繁星。 */
     private fun drawQixi(canvas: Canvas, w: Float, h: Float, dp: Float, dark: Boolean) {
         // Starry magpie bridge arc across top
         val bridgeColor = if (dark) 0xBBFFBEE1.toInt() else 0x88C2255C.toInt()
@@ -377,6 +395,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         }
     }
 
+    /** 端午皮肤：粽叶/水波点缀。 */
     private fun drawDuanwu(canvas: Canvas, w: Float, h: Float, dp: Float, dark: Boolean) {
         val leafColor = if (dark) 0x998FD66A.toInt() else 0x885AA33A.toInt()
         // Bamboo leaves cluster in top-right
@@ -407,6 +426,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         }
     }
 
+    /** 绘制四角星（七夕/中秋共用）。 */
     private fun drawStar4(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int) {
         val inner = radius * 0.22f
         reusablePath.reset()
@@ -423,6 +443,7 @@ class SkinDecorBackgroundView @JvmOverloads constructor(
         canvas.drawPath(reusablePath, shapePaint)
     }
 
+    /** 粒子种子：确定性随机装饰的初始参数。 */
     private data class ParticleSeed(
         val leftPct: Float,
         val topPct: Float,

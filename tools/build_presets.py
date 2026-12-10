@@ -1,3 +1,5 @@
+# build_presets.py — 预置书构建脚本（tools）
+# 下载公版书、清理文本、生成 presets/manifest.json。
 #!/usr/bin/env python3
 """Extract bundled preset readers from Standard Ebooks sources.
 

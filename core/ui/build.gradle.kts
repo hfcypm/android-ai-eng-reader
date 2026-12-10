@@ -1,3 +1,5 @@
+// core/ui/build.gradle.kts — core:ui 构建脚本
+// UI 扩展与导航宿主契约。
 plugins {
     alias(libs.plugins.reader.android.library.viewbinding)
 }
