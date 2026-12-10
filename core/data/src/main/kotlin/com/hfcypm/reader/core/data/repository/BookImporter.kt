@@ -73,7 +73,7 @@ class BookImporter @Inject constructor(
                 onProgress(BookImportProgress(42 + percent * 38 / 100, message))
             }
             onProgress(BookImportProgress(84, "正在计算阅读难度"))
-            finishImport(id, parsed, target.absolutePath, BookSource.LOCAL, author = null, onProgress)
+            finishImport(id, parsed, target.absolutePath, BookSource.LOCAL, null, onProgress)
         } catch (cancelled: CancellationException) {
             copiedFile?.delete()
             directory.deleteRecursively()
