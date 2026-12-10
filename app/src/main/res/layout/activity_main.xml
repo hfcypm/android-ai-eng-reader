@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.hfcypm.reader.core.designsystem.view.LiquidGlassBackdropHost xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layoutAppRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_reader_background">
+
+    <com.hfcypm.reader.core.designsystem.view.SkinDecorBackgroundView
+        android:id="@+id/skinDecorMain"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <FrameLayout
+        android:id="@+id/fragmentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Content scrolls beneath the floating glass; fragments provide bottom clearance. -->
+    <com.hfcypm.reader.core.designsystem.view.SpringBottomNavBar
+        android:id="@+id/bottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="12dp"
+        app:lgtbAutoCollapseOnScroll="false" />
+</com.hfcypm.reader.core.designsystem.view.LiquidGlassBackdropHost>

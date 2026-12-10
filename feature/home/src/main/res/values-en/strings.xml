@@ -1,0 +1,4 @@
+<resources>
+    <string name="home_title">Framework ready</string>
+    <string name="home_theme_mode">Current appearance: %1$s</string>
+</resources>

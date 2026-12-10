@@ -1,0 +1,24 @@
+<resources>
+    <color name="reader_paper">#F4F6FA</color>
+    <color name="reader_surface">#FFFFFF</color>
+    <color name="reader_ink">#333333</color>
+    <color name="reader_muted">#666666</color>
+    <color name="reader_green">#E8423F</color>
+    <color name="reader_green_dark">#9A292A</color>
+    <color name="reader_sage">#F6DEDF</color>
+    <color name="reader_line">#D8FFFFFF</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="reader_hero_start">#404C68</color>
+    <color name="reader_hero_end">#596880</color>
+    <color name="reader_soft_green">#F4E9EC</color>
+    <color name="reader_glass_bar">#C7FFFFFF</color>
+    <color name="reader_glass_bar_border">#B3FFFFFF</color>
+    <color name="reader_glass_pill">#EBFFFFFF</color>
+    <color name="reader_glass_accent">#E8423F</color>
+    <color name="reader_glass_inactive">#8A8F99</color>
+    <color name="reader_background_top">#E3EAF5</color>
+    <color name="reader_background_bottom">#EAEEF5</color>
+    <color name="reader_glass_card">#B3FFFFFF</color>
+    <color name="reader_glass_card_border">#CCFFFFFF</color>
+    <color name="reader_button_fill">#BD3433</color>
+</resources>
