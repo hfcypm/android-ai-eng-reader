@@ -13,6 +13,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.MotionEvent
 import com.hfcypm.reader.core.designsystem.theme.ReaderAppearance
+import com.hfcypm.reader.core.designsystem.view.InteractiveBackCloseDelegate
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -72,7 +73,10 @@ class ReaderActivity : AppCompatActivity() {
     /** 工具栏自动隐藏的定时器（3 秒后淡出）。 */
     private val chromeHandler = Handler(Looper.getMainLooper())
     private val hideChrome = Runnable { if (controlsVisible) setControlsVisible(false) }
+    /** TTS 封装。 */
     private lateinit var tts: TtsManager
+    /** 交互式返回缩放关闭委托。 */
+    private lateinit var backClose: InteractiveBackCloseDelegate
     private var bodyTapX = 0f
     private var bodyTapY = 0f
     private val lookupSheet by lazy {
@@ -111,7 +115,10 @@ class ReaderActivity : AppCompatActivity() {
             insets
         }
 
-        views.back.setOnClickListener { finish() }
+        // 交互式返回：手势推进页面缩放、松手关闭（X 平台同款），返回按钮走同款动画
+        backClose = InteractiveBackCloseDelegate(this) { finish() }
+        backClose.install()
+        views.back.setOnClickListener { backClose.closeWithAnimation() }
         views.content.setOnClickListener { toggleControls() }
         wireWordLookup()
         views.scroll.setOnClickListener { toggleControls() }

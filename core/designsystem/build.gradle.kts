@@ -11,6 +11,7 @@ android {
 dependencies {
     api(projects.core.model)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.ktx)
     api(libs.androidx.dynamicanimation)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.recyclerview)
