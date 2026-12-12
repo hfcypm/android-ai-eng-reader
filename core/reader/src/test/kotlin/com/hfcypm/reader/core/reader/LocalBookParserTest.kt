@@ -1,17 +1,20 @@
 /**
  * LocalBookParserTest.kt — 多格式解析测试
  *
- * TXT/EPUB/Markdown 等格式的解析与切章。
+ * TXT/EPUB/Markdown 等格式的解析与切章；扫描版 PDF 的影印页回退。
  */
 package com.hfcypm.reader.core.reader
 
 import com.google.common.truth.Truth.assertThat
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.FileOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -138,6 +141,32 @@ class LocalBookParserTest {
 
     private fun file(name: String, content: String): File =
         File(RuntimeEnvironment.getApplication().cacheDir, name).apply { writeText(content) }
+
+    @Test
+    fun `scanned pdf without text layer imports as image pages`() {
+        val file = File(RuntimeEnvironment.getApplication().filesDir, "scan.pdf")
+        PDDocument().use { doc ->
+            doc.addPage(PDPage())
+            doc.addPage(PDPage())
+            doc.save(FileOutputStream(file))
+        }
+
+        val book = parser.parse(file, "扫描书.pdf") { _, _ -> }
+
+        assertThat(book.format).isEqualTo("PDF 影印")
+        assertThat(book.chapters).hasSize(2)
+        assertThat(book.chapters[0].title).isEqualTo("第 1 页")
+        assertThat(PdfPageMarkers.pageOf(book.chapters[1].content)).isEqualTo(2)
+        assertThat(book.summary).contains("扫描版")
+        assertThat(book.wordCount).isEqualTo(1000) // 每页按 500 字折算
+    }
+
+    @Test
+    fun `pdf page markers round trip`() {
+        assertThat(PdfPageMarkers.pageOf(PdfPageMarkers.markerOf(7))).isEqualTo(7)
+        assertThat(PdfPageMarkers.pageOf("正文不是标记")).isNull()
+        assertThat(PdfPageMarkers.pageOf("[[pdf-page:0]]")).isNull()
+    }
 
     private fun zipFile(name: String, entries: Map<String, String>): File {
         val file = File(RuntimeEnvironment.getApplication().cacheDir, name)

@@ -182,7 +182,22 @@ class LocalBookParser @Inject constructor(
                 onProgress(18 + end * 70 / pageCount, "正在识别 PDF · $end/$pageCount 页")
                 start = end + 1
             }
-            requireChapters(chapters, "PDF 中没有可提取的文字，可能是扫描件")
+            if (chapters.isEmpty()) {
+                // 全书无文本层（典型为扫描版 PDF）→ 影印页模式：
+                // 每页一章、正文写页标记，阅读页按页渲染原始 PDF 画面。
+                onProgress(88, "识别为扫描版 PDF，正在建立影印页")
+                val pages = (1..pageCount).map { n ->
+                    BookChapter(n - 1, "第 $n 页", PdfPageMarkers.markerOf(n))
+                }
+                return ParsedBook(
+                    title = info?.title?.trim()?.takeIf { it.isNotBlank() } ?: fallbackTitle,
+                    author = info?.author?.trim()?.takeIf { it.isNotBlank() } ?: "佚名",
+                    summary = "扫描版 PDF · 影印页阅读 · 共 $pageCount 页",
+                    format = "PDF 影印",
+                    chapters = pages,
+                    wordCountOverride = pageCount * 500,
+                )
+            }
             return ParsedBook(
                 title = info?.title?.trim()?.takeIf { it.isNotBlank() } ?: fallbackTitle,
                 author = info?.author?.trim()?.takeIf { it.isNotBlank() } ?: "佚名",

@@ -40,9 +40,15 @@ import com.hfcypm.reader.core.designsystem.R as DesignR
 import com.hfcypm.reader.core.model.BookChapter
 import com.hfcypm.reader.core.model.ReaderPageMode
 import com.hfcypm.reader.core.model.ReaderPageTheme
+import com.hfcypm.reader.core.reader.PdfPageMarkers
+import com.hfcypm.reader.core.reader.PdfPageRenderer
 import com.hfcypm.reader.core.reader.WordTokenizer
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.math.roundToInt
 
 @AndroidEntryPoint
@@ -77,6 +83,11 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var tts: TtsManager
     /** 交互式返回缩放关闭委托。 */
     private lateinit var backClose: InteractiveBackCloseDelegate
+    /** 影印页渲染器（扫描版 PDF 逐页出图）。 */
+    private val pdfPageRenderer by lazy { PdfPageRenderer(this) }
+    /** 当前影印页渲染任务与已渲染页码（1 起）。 */
+    private var pdfRenderJob: Job? = null
+    private var renderedPdfPage = -1
     private var bodyTapX = 0f
     private var bodyTapY = 0f
     private val lookupSheet by lazy {
@@ -239,12 +250,14 @@ class ReaderActivity : AppCompatActivity() {
         super.onStop()
     }
 
-    /** 释放 TTS 与目录弹窗。 */
+    /** 释放 TTS、目录弹窗与影印页渲染器。 */
     override fun onDestroy() {
         chapterDialog?.dismiss()
         chapterDialog = null
         lookupSheet.dismiss()
         if (::tts.isInitialized) tts.shutdown()
+        pdfRenderJob?.cancel()
+        pdfPageRenderer.close()
         super.onDestroy()
     }
 
@@ -360,8 +373,23 @@ class ReaderActivity : AppCompatActivity() {
 
         if (state.pageMode != renderedPageMode) {
             renderedPageMode = state.pageMode
+        val imagePage = PdfPageMarkers.pageOf(state.currentChapter?.content ?: "")
+        if (imagePage != null) {
+            // 影印页模式（扫描版 PDF）：隐藏文本视图，逐页渲染原始 PDF 画面
+            views.scroll.isVisible = false
+            views.pager.isVisible = false
+            views.imagePage.isVisible = true
+            renderPdfPage(imagePage, state)
+        } else {
+            if (renderedPdfPage != -1) {
+                renderedPdfPage = -1
+                pdfRenderJob?.cancel()
+                views.imagePage.setImageDrawable(null)
+            }
+            views.imagePage.isVisible = false
             views.scroll.isVisible = state.pageMode == ReaderPageMode.SCROLL
             views.pager.isVisible = state.pageMode != ReaderPageMode.SCROLL
+        }
             views.pager.setPageMode(state.pageMode)
             updatePageModeButtons(state.pageMode)
             if (state.pageMode == ReaderPageMode.SCROLL) {
@@ -453,9 +481,29 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
+    /** 影印页：后台把 PDF 单页渲染为位图并显示（页码 1 起）。 */
+    private fun renderPdfPage(page: Int, state: ReaderUiState) {
+        if (renderedPdfPage == page) return
+        renderedPdfPage = page
+        val path = state.book?.localPath ?: return
+        pdfRenderJob?.cancel()
+        pdfRenderJob = lifecycleScope.launch {
+            val targetWidth = views.imagePage.width
+                .coerceAtLeast(resources.displayMetrics.widthPixels)
+            val bitmap = withContext(Dispatchers.IO) {
+                pdfPageRenderer.renderPage(File(path), page, targetWidth)
+            }
+            if (bitmap != null && renderedPdfPage == page && !isDestroyed) {
+                views.imagePage.setImageBitmap(bitmap)
+            }
+        }
+    }
+
     /** 章节/字号/主题变化时重新分页并重建页列表。 */
     private fun rebuildPages(state: ReaderUiState) {
         val chapter = state.currentChapter ?: return
+        // 影印页（扫描版 PDF）整页出图，不做文本分页
+        if (PdfPageMarkers.pageOf(chapter.content) != null) return
         if (views.pager.width <= 0 || views.pager.height <= 0) return
         val style = ReaderPageStyle(
             resources = resources,
@@ -791,6 +839,7 @@ class ReaderActivity : AppCompatActivity() {
         val scroll: NestedScrollView = root.findViewById(R.id.readerScroll)
         val content: android.view.View = root.findViewById(R.id.readerContentContainer)
         val pager: PageTurnView = root.findViewById(R.id.readerPager)
+        val imagePage: android.widget.ImageView = root.findViewById(R.id.readerImagePage)
         val topBar: android.view.View = root.findViewById(R.id.readerTopBar)
         val bottomPanel: android.view.View = root.findViewById(R.id.readerBottomPanel)
         val bottomProgress: com.google.android.material.progressindicator.LinearProgressIndicator = root.findViewById(R.id.readerBottomProgress)
