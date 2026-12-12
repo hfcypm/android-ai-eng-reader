@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 底部操作条 = Native 玻璃面板（顶 28dp 圆角 + 0.5dp 亮边） -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="?attr/readerCard" />
-    <corners android:topLeftRadius="20dp" android:topRightRadius="20dp" />
-    <stroke android:width="0.75dp" android:color="?attr/readerCardBorder" />
+    <corners android:topLeftRadius="@dimen/native_radius_hero_panel" android:topRightRadius="@dimen/native_radius_hero_panel" />
+    <stroke android:width="0.5dp" android:color="?attr/readerCardBorder" />
 </shape>

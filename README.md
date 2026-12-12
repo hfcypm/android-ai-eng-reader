@@ -95,6 +95,10 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`。
 
 更多设计细节见 [docs/architecture.md](docs/architecture.md)。
 
+## 设计规范
+
+界面遵循仓库根目录 [DESIGN.md](DESIGN.md) 的「Native」设计体系：暖白画布 + 顶部冷雾与光晕、磨砂玻璃面板（24/26/28dp）、单一琥珀色调、大数字排版、悬浮玻璃导航。统一 Token 定义在 `core/designsystem/.../tokens/DesignTokens.kt`（权威来源），`res/values/colors.xml`、`dimens.xml` 中的 `native_*` 为同名镜像；历史 `reader_*` 色名为别名，保持既有引用编译通过。
+
 ## 内置数据 · 版权与来源
 
 预置书（`core/data/src/main/assets/presets/`，由 `tools/build_presets.py` 组装生成）：

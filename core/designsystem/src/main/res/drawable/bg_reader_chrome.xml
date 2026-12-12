@@ -1,4 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 阅读器控制面板 = Native 玻璃英雄面板（28dp 圆角 + 0.5dp 亮边） -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@android:color/white" />
-    <corners android:radius="22dp" />
+    <solid android:color="?attr/readerCard" />
+    <corners android:radius="@dimen/native_radius_hero_panel" />
+    <stroke android:width="0.5dp" android:color="?attr/readerCardBorder" />
 </shape>

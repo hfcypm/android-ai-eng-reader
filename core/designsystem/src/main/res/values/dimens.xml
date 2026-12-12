@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ dimens.xml — 「Native」设计体系尺寸 Token 镜像（core:designsystem）
+
+ 圆角/间距/控件高度/字阶，与 DesignTokens.kt 及 DESIGN.md 一致；
+ 布局优先引用这些命名值，禁止散落魔法数字。
+-->
+<resources>
+    <!-- 圆角（硬规则：8 与 24 之间没有档位） -->
+    <dimen name="native_radius_progress">4dp</dimen>
+    <dimen name="native_radius_ribbon">8dp</dimen>
+    <dimen name="native_radius_tile">24dp</dimen>
+    <dimen name="native_radius_panel">26dp</dimen>
+    <dimen name="native_radius_hero_panel">28dp</dimen>
+
+    <!-- 间距 -->
+    <dimen name="native_page_hero">20dp</dimen>
+    <dimen name="native_page_list">16dp</dimen>
+    <dimen name="native_panel_gap">14dp</dimen>
+    <dimen name="native_panel_gap_tight">12dp</dimen>
+    <dimen name="native_panel_pad">18dp</dimen>
+    <dimen name="native_row_hairline_inset">60dp</dimen>
+
+    <!-- 控件高度 -->
+    <dimen name="native_row_height">54dp</dimen>
+    <dimen name="native_row_height_two_line">66dp</dimen>
+    <dimen name="native_toolbar_circle">44dp</dimen>
+    <dimen name="native_tab_bar_height">62dp</dimen>
+    <dimen name="native_primary_button_height">50dp</dimen>
+    <dimen name="native_search_field_height">44dp</dimen>
+
+    <!-- 字阶 -->
+    <dimen name="native_type_hero_figure">96sp</dimen>
+    <dimen name="native_type_hero_unit">38sp</dimen>
+    <dimen name="native_type_panel_figure">64sp</dimen>
+    <dimen name="native_type_tile_figure">36sp</dimen>
+    <dimen name="native_type_large_title">34sp</dimen>
+    <dimen name="native_type_key_word">26sp</dimen>
+    <dimen name="native_type_statement">20sp</dimen>
+    <dimen name="native_type_row_title">17sp</dimen>
+    <dimen name="native_type_label">15sp</dimen>
+    <dimen name="native_type_stamp_label">13sp</dimen>
+    <dimen name="native_type_caption">12sp</dimen>
+    <dimen name="native_type_tab_label">10sp</dimen>
+</resources>
