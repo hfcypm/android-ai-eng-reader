@@ -35,6 +35,13 @@
         <item name="materialAlertDialogTheme">@style/Theme.Reader.Dialog</item>
         <item name="bottomSheetDialogTheme">@style/Theme.Reader.BottomSheet</item>
     </style>
+    <!-- 阅读页透明窗口：交互返回缩放页面时透出下层页面（书架）而不是窗口底色 -->
+    <style name="Theme.Reader.Translucent" parent="Theme.Reader">
+        <!-- 窗口半透明合成，下层 Activity 保持可见 -->
+        <item name="android:windowIsTranslucent">true</item>
+        <!-- 窗口背景透明：页面缩小时露出下层页面 -->
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
     <style name="Theme.Reader.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/reader_surface</item>
         <item name="colorOnSurface">@color/reader_ink</item>

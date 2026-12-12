@@ -115,6 +115,11 @@ class ReaderActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_reader)
         views = ReaderViews(findViewById(android.R.id.content))
+        // 交互返回缩放时要透出下层页面：除主题窗口透明外，还须清掉皮肤 overlay
+        // 在窗口上设的不透明底色，否则页面外的空隙露出的仍是窗口底色
+        window.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),
+        )
         pendingChapter = intent.getIntExtra(EXTRA_CHAPTER_INDEX, -1)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { _, insets ->
@@ -244,6 +249,16 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     /** 退出前台时保存阅读进度。 */
+    /** 关闭转场由交互返回动画接管，屏蔽系统默认转场避免二次动画。 */
+    override fun finish() {
+        super.finish()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        }
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
+    }
+
     override fun onStop() {
         cancelScheduledChromeHide()
         viewModel.saveProgress()
