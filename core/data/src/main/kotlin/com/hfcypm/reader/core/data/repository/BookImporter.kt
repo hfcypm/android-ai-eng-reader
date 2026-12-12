@@ -63,6 +63,10 @@ class BookImporter @Inject constructor(
             val uri = Uri.parse(source)
             // 解析显示名与扩展名；扩展名缺失时按 MIME 猜测
             val displayName = queryDisplayName(uri) ?: uri.lastPathSegment.orEmpty()
+            // 大小上限：超过 100MB 的文件直接拒绝，给出"暂不支持"导入提示
+            if (querySize(uri) > MAX_IMPORT_BYTES) {
+                return@withContext AppResult.Failure(AppError("FILE_TOO_LARGE", OVERSIZE_MESSAGE))
+            }
             val extension = BookFormats.extensionOf(displayName).ifBlank {
                 extensionFromMime(context.contentResolver.getType(uri))
             }
@@ -216,8 +220,9 @@ class BookImporter @Inject constructor(
         }.getOrNull()
     }
 
-    /** 查询 Uri 的文件大小（未知返回 -1）。 */
+    /** 查询 Uri 的文件大小（未知返回 -1；file:// 直接读文件长度）。 */
     private fun querySize(uri: Uri): Long {
+        if (uri.scheme == "file") return uri.path?.let { File(it).length() } ?: -1L
         return runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
                 ?.use { cursor ->
@@ -242,6 +247,8 @@ class BookImporter @Inject constructor(
                     if (read <= 0) break
                     output.write(buffer, 0, read)
                     copied += read
+                    // 未知大小的来源按字节硬限，防止超大文件撑爆私有存储
+                    if (copied > MAX_IMPORT_BYTES) throw BookParseException(OVERSIZE_MESSAGE)
                     if (total > 0) {
                         val percent = (copied * 100 / total).toInt().coerceIn(0, 100)
                         // 仅在百分比变化时回调，避免刷屏
@@ -266,5 +273,13 @@ class BookImporter @Inject constructor(
         "application/x-mobipocket-ebook" -> "mobi"
         "application/rtf" -> "rtf"
         else -> ""
+    }
+
+    companion object {
+        /** 导入文件大小上限：100MB（含 uri 预检与复制硬限两道关卡）。 */
+        const val MAX_IMPORT_BYTES = 100L * 1024 * 1024
+
+        /** 超出大小上限时的导入提示文案（与"暂不支持这种文件"同风格）。 */
+        const val OVERSIZE_MESSAGE = "暂不支持超过 100MB 的文件，请选择 100MB 以内的文件"
     }
 }
