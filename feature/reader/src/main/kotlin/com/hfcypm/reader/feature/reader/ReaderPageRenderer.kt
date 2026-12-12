@@ -1,3 +1,10 @@
+/**
+ * ReaderPageRenderer.kt — 阅读页排版与绘制（feature:reader）
+ *
+ * 职责：[ReaderPage] 页面模型、[ReaderPageStyle] 排版样式
+ *（字号/行距/页眉页脚画笔）、[ReaderPaginator] 章节分页器、
+ * [ReaderPageRenderer] 单页绘制（含生词透视高亮 Span）。
+ */
 package com.hfcypm.reader.feature.reader
 
 import android.content.res.Resources
@@ -19,6 +26,7 @@ import com.hfcypm.reader.core.designsystem.R as DesignR
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** 一页阅读内容：章节归属 + 页内正文 + 分页位置元信息。 */
 data class ReaderPage(
     val chapterIndex: Int,
     val chapterTitle: String,
@@ -28,6 +36,7 @@ data class ReaderPage(
     val pageCount: Int,
 )
 
+/** 阅读页排版样式：画笔、行距、页眉页脚尺寸（随字号/主题重建）。 */
 class ReaderPageStyle(
     private val resources: Resources,
     val width: Int,
@@ -36,6 +45,7 @@ class ReaderPageStyle(
     val pageTheme: ReaderPageTheme,
 ) {
     val noContent = resources.getString(DesignR.string.reader_no_content)
+    /** 页脚页码文案（"第 x / y 页"）。 */
     fun pageMeta(page: Int, count: Int) = resources.getString(DesignR.string.reader_page_meta, page, count)
     private val density = resources.displayMetrics.density
     val densityValue: Float = density
@@ -76,6 +86,7 @@ class ReaderPageStyle(
         ReaderPageTheme.GREEN -> Color.rgb(214, 210, 194)
         else -> Color.rgb(233, 230, 221)
     }
+    /** 正文画笔。 */
     fun bodyPaint() = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textColor
         textSize = bodyTextSize
@@ -83,6 +94,7 @@ class ReaderPageStyle(
         letterSpacing = BODY_LETTER_SPACING
     }
 
+    /** 章节标题画笔。 */
     fun titlePaint() = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textColor
         textSize = titleTextSize
@@ -90,16 +102,19 @@ class ReaderPageStyle(
         letterSpacing = 0.01f
     }
 
+    /** 页眉元信息画笔。 */
     fun metaPaint() = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = mutedColor
         textSize = metaTextSize
     }
 
+    /** 页脚页码画笔。 */
     fun footerPaint() = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = mutedColor
         textSize = footerTextSize
     }
 
+    /** 页眉高度。 */
     fun headerHeight(): Float {
         val title = TextUtils.ellipsize(
             "阅", titlePaint(), bodyWidth.toFloat(), TextUtils.TruncateAt.END,
@@ -127,7 +142,9 @@ class ReaderPageStyle(
     }
 }
 
+/** 章节分页器：按排版样式把章节正文切分为 [ReaderPage] 列表。 */
 object ReaderPaginator {
+    /** 执行分页（StaticLayout 逐页测量）。 */
     fun paginate(
         chapterIndex: Int,
         chapterTitle: String,
@@ -171,9 +188,11 @@ object ReaderPaginator {
     }
 }
 
+/** 单页绘制器：正文 + 高亮 Span + 页眉页脚。 */
 object ReaderPageRenderer {
 
     /** Applies 生词透视 spans: above-level words get a dimmed color + light plate. */
+    /** 为生词透视词表附加下划线/浅灰 Span（超纲词轻高亮）。 */
     fun highlighted(text: String, style: ReaderPageStyle): CharSequence {
         val words = style.highlightWords
         if (words.isEmpty() || text.isEmpty()) return text

@@ -1,3 +1,5 @@
+// core/reader/build.gradle.kts — core:reader 构建脚本
+// 文本解析（jsoup/pdfbox）与正文存储。
 plugins {
     alias(libs.plugins.reader.android.library)
     alias(libs.plugins.reader.hilt)

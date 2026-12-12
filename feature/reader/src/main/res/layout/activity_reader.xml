@@ -108,7 +108,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="@string/reader_next_chapter"
-                    android:textColor="@color/white"
+                    android:textColor="@color/native_ink"
                     android:textSize="13sp" />
             </LinearLayout>
 

@@ -1,3 +1,8 @@
+/**
+ * MineViewModelTest.kt — 设置页 ViewModel 单元测试
+ *
+ * 设置写入与状态流行为。
+ */
 package com.hfcypm.reader.feature.mine
 
 import com.hfcypm.reader.core.model.ThemeMode

@@ -1,3 +1,8 @@
+/**
+ * JvmLibraryConventionPlugin.kt — 纯 JVM 模块约定插件（build-logic）
+ *
+ * core:model / core:common 等无 Android 依赖模块的构建配置。
+ */
 import com.hfcypm.reader.buildlogic.configureKotlinJvm
 import com.hfcypm.reader.buildlogic.libs
 import org.gradle.api.Plugin
@@ -6,6 +11,7 @@ import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.dependencies
 
 class JvmLibraryConventionPlugin : Plugin<Project> {
+    /** 应用插件：为模块装配该约定的构建配置。 */
     override fun apply(target: Project) {
         with(target) {
             apply(plugin = "org.jetbrains.kotlin.jvm")

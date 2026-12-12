@@ -1,3 +1,10 @@
+/**
+ * LiquidGlassBackdropHost.kt — 液态玻璃背景宿主（core:designsystem）
+ *
+ * 职责：包裹内容区与 [LiquidGlassTabBar]，为底栏提供实时背景折射：
+ * 自动发现/绑定 TabBar、把内容滚动传导到底栏（滚动跟手显隐），
+ * 并处理嵌套纵向滚动与触点判定。
+ */
 package com.hfcypm.reader.core.designsystem.view
 
 import android.content.Context
@@ -25,6 +32,7 @@ import kotlin.math.abs
  *    drives fluid shrink-on-scroll-down and spring-expand-on-scroll-up (including fling momentum!)
  *    on [LiquidGlassTabBar] with zero boilerplate inside child Fragments.
  */
+/** 液态玻璃背景宿主：底栏折射内容层 + 滚动联动。 */
 class LiquidGlassBackdropHost @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -48,6 +56,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
      * Explicitly links a [LiquidGlassTabBar]; if omitted, [LiquidGlassBackdropHost] automatically
      * discovers any direct or nested [LiquidGlassTabBar] child when attached/laid out.
      */
+    /** 绑定需要折射背景的 TabBar（传 null 解绑）。 */
     fun bindTabBar(tabBar: LiquidGlassTabBar<*>?) {
         linkedTabBar = tabBar
         tabBar?.bindBackdropSource(this)
@@ -63,6 +72,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
         autoDiscoverTabBarIfNeeded()
     }
 
+    /** 未显式绑定时，在视图树里自动发现 TabBar。 */
     private fun autoDiscoverTabBarIfNeeded() {
         if (linkedTabBar != null) return
         val found = findTabBarRecursive(this)
@@ -71,6 +81,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
         }
     }
 
+    /** 递归查找视图树中的 TabBar。 */
     private fun findTabBarRecursive(root: View): LiquidGlassTabBar<*>? {
         if (root is LiquidGlassTabBar<*>) return root
         if (root is ViewGroup) {
@@ -139,6 +150,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
 
     override fun getNestedScrollAxes(): Int = nestedParentHelper.nestedScrollAxes
 
+    /** 处理子视图纵向滚动：驱动底栏折射偏移与跟手显隐。 */
     private fun handleNestedVerticalScroll(target: View, dyConsumed: Int) {
         val bar = linkedTabBar ?: return
         if (!bar.autoCollapseOnScroll || bar.visibility != View.VISIBLE) return
@@ -199,6 +211,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
         return super.dispatchTouchEvent(ev)
     }
 
+    /** 把内容滚动增量应用到底栏（折射位移/收放）。 */
     private fun applyScrollDelta(bar: LiquidGlassTabBar<*>, contentDy: Float) {
         if ((contentDy > 0f && accumulatedScrollDy < 0f) || (contentDy < 0f && accumulatedScrollDy > 0f)) {
             accumulatedScrollDy = 0f
@@ -213,11 +226,13 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
         }
     }
 
+    /** 判断可见的可滚动子视图是否已滚到顶部（决定底栏能否跟随）。 */
     private fun isVisibleScrollableAtTop(root: View, exclude: View): Boolean {
         val res = findVisibleScrollableTopState(root, exclude)
         return res ?: false
     }
 
+    /** 递归查找可见可滚动视图的"是否在顶部"状态（null 表示无可滚动视图）。 */
     private fun findVisibleScrollableTopState(root: View, exclude: View): Boolean? {
         if (root === exclude || root.visibility != View.VISIBLE || !root.isShown) return null
         if (root is RecyclerView || root is NestedScrollView) {
@@ -232,6 +247,7 @@ class LiquidGlassBackdropHost @JvmOverloads constructor(
         return null
     }
 
+    /** 判断原始屏幕触点是否落在指定视图内。 */
     private fun isPointInsideView(rawX: Float, rawY: Float, view: View): Boolean {
         val loc = IntArray(2)
         view.getLocationOnScreen(loc)

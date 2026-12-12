@@ -2,6 +2,6 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?attr/readerSage">
     <item><shape android:shape="oval">
         <solid android:color="?attr/readerCard" />
-        <stroke android:width="0.75dp" android:color="?attr/readerCardBorder" />
+        <stroke android:width="0.5dp" android:color="?attr/readerCardBorder" />
     </shape></item>
 </ripple>

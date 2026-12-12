@@ -1,3 +1,5 @@
+// core/data/build.gradle.kts — core:data 构建脚本
+// 数据层：仓储实现、Room/网络依赖、Robolectric 测试。
 plugins {
     alias(libs.plugins.reader.android.library)
     alias(libs.plugins.reader.hilt)

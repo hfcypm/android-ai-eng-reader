@@ -1,3 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 英雄屏大气层 = Native 冷雾→暖雾→画布纵向渐变（无照片、无图案） -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="?attr/readerHeroStart" android:endColor="?attr/readerHeroEnd" />
+    <gradient
+        android:angle="270"
+        android:startColor="?attr/readerHeroStart"
+        android:centerColor="?attr/readerHeroEnd"
+        android:endColor="?attr/readerPaper" />
 </shape>

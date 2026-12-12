@@ -1,3 +1,10 @@
+/**
+ * LiquidGlassTabBar.kt — 液态玻璃浮动底部 TabBar（core:designsystem）
+ *
+ * 职责：可复用的 iOS 26+ "Liquid Glass" 风格浮动底部导航：
+ * 实时背景折射、双锚点果冻水滴物理、凸透镜高光、滚动收放。
+ * 泛型 K 为业务 Tab key（如 MainTab）。
+ */
 package com.hfcypm.reader.core.designsystem.view
 
 import android.content.Context
@@ -44,28 +51,24 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Reusable iOS 26+ **Liquid Glass** floating bottom tab bar (`LiquidGlassTabBar<K>`):
+ * 可复用的 iOS 26+ **液态玻璃** 浮动底部 TabBar（`LiquidGlassTabBar<K>`）：
  *
- * 1. **Real-Time Backdrop Refraction & Dynamic Material Adaptation**:
- *    - Samples the underlying scene View (`bindBackdropSource(view)`) throttled cleanly on pre-draw,
- *      builds a multi-pass creamy diffused glass buffer + lens-magnified buffer, and dynamically
- *      computes underlying luminance & average chroma tint so glass opacity, border brilliance,
- *      and ambient tint breathe organically with whatever scrolls underneath.
- * 2. **Dual-Anchor Jelly Fluid Droplet Physics (`headX` + `tailX` + `pressBoost`)**:
- *    - Leading & trailing edges of the active glass droplet run on decoupled `SpringAnimation`s
- *      (fast leading edge + trailing viscous edge) plus velocity-driven vertical conservation of
- *      volume (stretches horizontally & compresses vertically mid-flight, plumps up on press/drag
- *      like a liquid droplet, and settles with elastic bounce).
- *    - Full interactive touch scrub: press, slide finger across tabs to drag the liquid droplet
- *      continuously in real time, and release to snap with spring momentum.
- * 3. **Curved Convex Lens Rim & Ambient Specular Highlights**:
- *    - Renders outer glass shell + inner convex droplet lens rim gradients, chromatic edge sheen,
- *      top specular arc, bottom caustic glow, and touch-reactive ambient light reflection.
- * 4. **Scroll-Driven Fluid Shrink / Expand (`attachToRecyclerView` / `attachToNestedScrollView`)**:
- *    - Smoothly morphs between `EXPANDED` (`progress = 0f`) and `COLLAPSED` (`progress = 1f`) via
- *      `SpringAnimation` when scrolling down/up: labels fade & tuck, icons recenter, and the bar
- *      fluidly condenses into a compact floating liquid capsule; tapping or scrolling up springs
- *      it right back open.
+ * 1. **实时背景折射与动态材质适配**：
+ *    - 通过 `bindBackdropSource(view)` 采样底层场景视图（pre-draw 时节流采集），
+ *      构建多趟柔和漫射的玻璃缓冲 + 透镜放大缓冲，并动态计算底层亮度与
+ *      平均色，让玻璃不透明度、描边辉光、环境色调随滚动内容有机呼吸。
+ * 2. **双锚点果冻水滴物理（`headX` + `tailX` + `pressBoost`）**：
+ *    - 活动玻璃水滴的前沿/后沿用解耦的 `SpringAnimation` 驱动
+ *      （前沿快、后沿粘滞），配合速度驱动的体积守恒（飞行中横向拉伸、
+ *      纵向压缩，按压/拖拽时像液滴一样鼓起，弹性回弹落位）。
+ *    - 完整交互跟滑：按住、滑过各 Tab 连续拖动液滴，松手弹簧惯性吸附。
+ * 3. **凸透镜弧形边缘与环境镜面高光**：
+ *    - 渲染外层玻璃壳 + 内层凸透镜边缘渐变、色散边缘微光、
+ *      顶部高光弧、底部焦散辉光，以及随触摸变化的环境反光。
+ * 4. **滚动驱动流体收放（`attachToRecyclerView` / `attachToNestedScrollView`）**：
+ *    - 下滚/上滚时用 `SpringAnimation` 在 `EXPANDED`（progress = 0f）与
+ *      `COLLAPSED`（progress = 1f）之间平滑变形：标签淡出收起、图标居中，
+ *      整条栏凝缩成紧凑的浮动液态胶囊；点击或回滚立即弹回展开。
  */
 open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     context: Context,
@@ -73,6 +76,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
+    /** 单个 Tab：业务 key + 图标 + 文案。 */
     data class Item<K : Any>(
         val key: K,
         @DrawableRes val iconRes: Int,
@@ -86,6 +90,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         }
     }
 
+    /** Tab 数据与各 Tab 的视图缓存。 */
     private val items = mutableListOf<Item<K>>()
     private val cellViews = mutableListOf<LinearLayout>()
     private val iconViews = mutableListOf<ImageView>()
@@ -121,6 +126,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     private var onCollapseChangedListener: ((Boolean) -> Unit)? = null
 
     // Dual-anchor jelly droplet state (coordinates inside bar local space)
+    /** 水滴物理状态：前后沿位置、宽度、按压形变与触摸辉光。 */
     private var dropletInitialized: Boolean = false
     private var dropletHeadX: Float = 0f
     private var dropletTailX: Float = 0f
@@ -135,6 +141,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     private var isCollapsedState: Boolean = false
 
     // Physics springs
+    /** 五个弹簧动画：水滴前沿/后沿/按压/辉光/收放。 */
     private val headSpring: SpringAnimation
     private val tailSpring: SpringAnimation
     private val pressSpring: SpringAnimation
@@ -142,6 +149,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     private val collapseSpring: SpringAnimation
 
     // Gesture tracking for interactive liquid scrubbing
+    /** 触摸拖拽水滴的判定状态。 */
     private val touchSlop: Int = ViewConfiguration.get(context).scaledTouchSlop
     private var downX: Float = 0f
     private var downY: Float = 0f
@@ -149,6 +157,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     private var pointerDownInsideBar: Boolean = false
 
     // Real-time backdrop sampling & adaptive material state
+    /** 背景折射采样：源视图、采样位图缓冲与亮度/平均色分析结果。 */
     private var backdropSource: View? = null
     private var isSamplingBackdrop: Boolean = false
     private var lastSampleUptimeMs: Long = 0L
@@ -256,6 +265,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     /**
      * Populates or replaces the tab items in this Liquid Glass bar.
      */
+    /** 设置 Tab 列表并选中指定 key。 */
     fun setItems(newItems: List<Item<K>>, selectedKey: K? = null) {
         items.clear()
         items.addAll(newItems)
@@ -324,6 +334,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         invalidate()
     }
 
+    /** 当前 Tab 列表快照。 */
     fun getItems(): List<Item<K>> = items.toList()
 
     val selectedKey: K?
@@ -343,14 +354,17 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
             (height - paddingBottom).toFloat(),
         )
 
+    /** 注册 Tab 选中监听。 */
     fun setOnItemSelectedListener(listener: (Item<K>) -> Unit) {
         onItemSelectedListener = listener
     }
 
+    /** 注册收放状态变化监听。 */
     fun setOnCollapseChangedListener(listener: (Boolean) -> Unit) {
         onCollapseChangedListener = listener
     }
 
+    /** 语言切换后刷新各 Tab 的本地化文案。 */
     fun refreshLocalizedLabels() {
         items.forEachIndexed { idx, item ->
             val resolved = item.resolveLabel(context)
@@ -359,6 +373,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         }
     }
 
+    /** 按业务 key 选中 Tab。 */
     fun selectKey(key: K, animate: Boolean = true, dispatch: Boolean = false) {
         val index = items.indexOfFirst { it.key == key }
         if (index >= 0) {
@@ -366,6 +381,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         }
     }
 
+    /** 按下标选中 Tab。 */
     fun selectIndex(index: Int, animate: Boolean = true, dispatch: Boolean = false) {
         if (items.isEmpty()) return
         val coerced = index.coerceIn(0, items.lastIndex)
@@ -383,6 +399,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
      * Liquid Glass bar refracts live underlying colors, imagery, and luminance in real time.
      * Safe to pass any ancestor/sibling View; recursion is guarded automatically.
      */
+    /** 绑定背景折射采样源视图（传 null 解绑）。 */
     fun bindBackdropSource(sourceView: View?) {
         backdropSource = sourceView
         updatePreDrawRegistration()
@@ -393,6 +410,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
      * Expands (`collapsed = false`) or condenses (`collapsed = true`) the Liquid Glass bar with
      * spring physics.
      */
+    /** 设置收起/展开状态（滚动联动与点击共用）。 */
     fun setCollapsed(collapsed: Boolean, animate: Boolean = true) {
         val changed = isCollapsedState != collapsed
         isCollapsedState = collapsed
@@ -413,6 +431,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
      * scrolling up (or reaching the top) springs it back open. Returns the listener if manual
      * detachment is ever needed.
      */
+    /** 绑定 RecyclerView 滚动：下滚收起、上滚展开。 */
     fun attachToRecyclerView(
         recyclerView: RecyclerView,
         collapseSlopDp: Int = 18,
@@ -450,6 +469,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     /**
      * Connects any [NestedScrollView] for automatic scroll-driven shrink / expand.
      */
+    /** 绑定 NestedScrollView 滚动：下滚收起、上滚展开。 */
     fun attachToNestedScrollView(
         scrollView: NestedScrollView,
         collapseSlopDp: Int = 18,
@@ -483,11 +503,13 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         )
     }
 
+    /** 附着窗口：注册背景采样 pre-draw 监听。 */
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         updatePreDrawRegistration()
     }
 
+    /** 离开窗口：注销监听、释放采样位图。 */
     override fun onDetachedFromWindow() {
         removePreDrawRegistration()
         headSpring.cancel()
@@ -498,11 +520,13 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
+    /** 可见性变化时同步采样状态。 */
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
         super.onVisibilityChanged(changedView, visibility)
         updatePreDrawRegistration()
     }
 
+    /** 布局 Tab 单元格并同步水滴/裁剪几何。 */
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
         val targetCell = cellViews.getOrNull(selectedIndex) ?: return
@@ -524,6 +548,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     // Interactive Liquid Gesture Handling (Tap + Press Plump + Real-Time Finger Scrubbing)
     // =========================================================================================
 
+    /** 拦截水滴拖拽手势（按下在水滴附近时接管触摸）。 */
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (items.isEmpty()) return super.onInterceptTouchEvent(ev)
         when (ev.actionMasked) {
@@ -557,6 +582,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         return super.onInterceptTouchEvent(ev)
     }
 
+    /** 处理水滴拖拽跟滑与松手弹簧吸附。 */
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (items.isEmpty()) return super.onTouchEvent(event)
         when (event.actionMasked) {
@@ -622,11 +648,13 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
+    /** 按压形变与触摸辉光的弹簧动画。 */
     private fun animatePressAndGlow(pressed: Boolean) {
         pressSpring.animateToFinalPosition(if (pressed) 1f else 0f)
         glowSpring.animateToFinalPosition(if (pressed) 1f else 0f)
     }
 
+    /** 找到距触摸位置最近的 Tab 单元格下标。 */
     private fun findClosestCellIndex(localX: Float): Int {
         if (cellViews.isEmpty()) return -1
         val rowX = localX - paddingLeft
@@ -647,6 +675,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     // Liquid Glass Multi-Layer Optical Rendering (onDraw)
     // =========================================================================================
 
+    /** 绘制：玻璃壳 → 折射背景 → 水滴透镜 → 高光 → Tab 内容。 */
     override fun onDraw(canvas: Canvas) {
         if (isSamplingBackdrop) return
         val w = width.toFloat()
@@ -790,6 +819,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         strokePaint.shader = null
     }
 
+    /** 绘制液态水滴透镜（含边缘渐变与色散微光）。 */
     private fun drawLiquidDroplet(
         canvas: Canvas,
         isDark: Boolean,
@@ -911,6 +941,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         strokePaint.shader = null
     }
 
+    /** 把采样缓冲按透镜矩阵绘制到目标区域。 */
     private fun drawSampledBitmap(
         canvas: Canvas,
         bitmap: Bitmap,
@@ -944,6 +975,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     // Real-Time Backdrop Capture, Multi-Pass Diffusion & Luminance/Chroma Extraction
     // =========================================================================================
 
+    /** 按需注册/注销 pre-draw 采样监听。 */
     private fun updatePreDrawRegistration() {
         val shouldRegister = isAttachedToWindow && visibility == View.VISIBLE && backdropSource != null
         if (shouldRegister && !preDrawRegistered) {
@@ -954,6 +986,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         }
     }
 
+    /** 注销 pre-draw 采样监听。 */
     private fun removePreDrawRegistration() {
         if (preDrawRegistered && viewTreeObserver.isAlive) {
             viewTreeObserver.removeOnPreDrawListener(preDrawListener)
@@ -961,6 +994,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         preDrawRegistered = false
     }
 
+    /** 节流采集背景采样并做亮度/平均色分析。 */
     private fun maybeCaptureBackdropSample() {
         val source = backdropSource ?: return
         if (isSamplingBackdrop || !isShown || width <= 0 || height <= 0) return
@@ -1005,6 +1039,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         boxBlurAndAnalyze(sharp, scratch, blurred)
     }
 
+    /** 按需创建/复用采样位图。 */
     private fun ensureBitmap(existing: Bitmap?, w: Int, h: Int): Bitmap {
         if (existing != null && !existing.isRecycled && existing.width == w && existing.height == h) {
             return existing
@@ -1013,6 +1048,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     }
 
+    /** 盒式模糊两趟（横+纵）并分析亮度与平均色。 */
     private fun boxBlurAndAnalyze(src: Bitmap, scratch: Bitmap, dst: Bitmap) {
         val w = src.width
         val h = src.height
@@ -1066,6 +1102,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         dst.setPixels(inPixels, 0, w, 0, 0, w, h)
     }
 
+    /** 水平方向盒式模糊。 */
     private fun blurHorizontal(src: IntArray, dst: IntArray, w: Int, h: Int, radius: Int) {
         val kernel = radius * 2 + 1
         for (y in 0 until h) {
@@ -1089,6 +1126,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         }
     }
 
+    /** 垂直方向盒式模糊。 */
     private fun blurVertical(src: IntArray, dst: IntArray, w: Int, h: Int, radius: Int) {
         val kernel = radius * 2 + 1
         for (x in 0 until w) {
@@ -1115,6 +1153,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
     // Droplet & Collapse Spring Synchronization
     // =========================================================================================
 
+    /** 把水滴移到当前选中 Tab（可选弹簧动画）。 */
     private fun moveDropletToSelected(animate: Boolean) {
         val targetCell = cellViews.getOrNull(selectedIndex)
         if (tabsRow.width <= 0 || targetCell == null || targetCell.width <= 0) {
@@ -1153,6 +1192,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         dropletInitialized = true
     }
 
+    /** 刷新各 Tab 图标/文字的选中态视觉。 */
     private fun refreshTabVisuals(animateIcons: Boolean) {
         val activeColor = resolveColorOrAttr(activeColorOverride, R.attr.readerGlassAccent)
         val inactiveColor = resolveColorOrAttr(inactiveColorOverride, R.attr.readerGlassInactive)
@@ -1177,6 +1217,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         }
     }
 
+    /** 设置收放进度（0 展开 → 1 收起）并应用变换。 */
     private fun setCollapseProgressInternal(value: Float) {
         val clamped = value.coerceIn(0f, 1f)
         if (collapseProgress == clamped) return
@@ -1186,6 +1227,7 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         invalidate()
     }
 
+    /** 应用收放变换（缩放/位移/标签透明度）。 */
     private fun applyCollapseTransforms() {
         val hScale = currentHorizontalScale()
         val vScale = currentVerticalScale()
@@ -1207,13 +1249,16 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
         }
     }
 
+    /** 当前横向缩放系数。 */
     private fun currentHorizontalScale(): Float =
         1f - (1f - compactScale) * collapseProgress
 
+    /** 当前纵向缩放系数。 */
     private fun currentVerticalScale(): Float =
         1f - 0.24f * collapseProgress
 
     @ColorInt
+    /** 优先用显式覆盖色，否则解析主题属性色。 */
     private fun resolveColorOrAttr(@ColorInt explicit: Int, attrRes: Int): Int =
         if (explicit != Color.TRANSPARENT) {
             explicit
@@ -1221,9 +1266,11 @@ open class LiquidGlassTabBar<K : Any> @JvmOverloads constructor(
             ReaderTheme.resolveAttrColor(context, attrRes)
         }
 
+    /** dp → px。 */
     protected fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).roundToInt()
 
+    /** dp → px（浮点）。 */
     protected fun dpF(value: Float): Float =
         value * resources.displayMetrics.density
 

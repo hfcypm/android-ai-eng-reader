@@ -1,3 +1,11 @@
+/**
+ * MainActivity.kt — 应用主壳（app 模块）
+ *
+ * 职责：4 Tab 主导航（发现/书架/生词/我的）的宿主——液态玻璃
+ * 底栏 + Fragment show/hide 切换（保留各页状态与 ViewModel）；
+ * 实现 [LanguageChangeHost]（不重建窗口刷新本地化 UI）与
+ * [SkinChangeHost]（原地切换节日皮肤）。
+ */
 package com.hfcypm.reader
 
 import android.content.res.Configuration
@@ -47,6 +55,7 @@ import javax.inject.Inject
 
 /** App shell owns navigation; feature modules remain unaware of each other. */
 @AndroidEntryPoint
+/** 应用主壳 Activity：4 Tab 导航 + 语言/皮肤原地切换。 */
 class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
     private lateinit var views: MainViews
     private var selectedTab: MainTab = MainTab.HOME
@@ -91,6 +100,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         })
     }
 
+    /** 安装外壳视图树（皮肤背景 + 底栏 + Fragment 容器）。 */
     private fun installShell() {
         views = MainViews(layoutInflater.inflate(R.layout.activity_main, null))
         setContentView(views.root)
@@ -141,6 +151,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
     // AppCompat persists the selection; update the live resources immediately as Android 13+
     // may deliver the platform configuration callback after setApplicationLocales returns.
     @Suppress("DEPRECATION")
+    /** 按语言标签同步本地化资源上下文。 */
     private fun syncLocaleResources(languageTag: String) {
         val locale = if (languageTag.isNotEmpty()) Locale.forLanguageTag(languageTag)
         else Resources.getSystem().configuration.locales[0] ?: Locale.getDefault()
@@ -172,6 +183,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         super.onDestroy()
     }
 
+    /** 延迟调度本地化刷新（等系统 AppCompat 广播落定）。 */
     private fun scheduleLocaleRefresh() {
         pendingLocaleRefresh = true
         views.root.post {
@@ -184,6 +196,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         }
     }
 
+    /** 重建视图树刷新本地化 UI/皮肤（保留 Fragment 实例与业务状态）。 */
     private fun refreshLocalizedUi(refreshSkin: Boolean = false) {
         val manager = supportFragmentManager
         val fragments = MainTab.entries.mapNotNull { tab ->
@@ -223,6 +236,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         }
     }
 
+    /** 切语言时显示快照遮罩（防闪烁）。 */
     private fun showLocaleSnapshot() {
         clearLocaleSnapshot()
         val root = views.root as? FrameLayout ?: return
@@ -240,6 +254,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         }.also { root.addView(it) }
     }
 
+    /** 淡出快照遮罩。 */
     private fun fadeLocaleSnapshot() {
         val overlay = localeOverlay ?: return
         overlay.doOnPreDraw {
@@ -249,6 +264,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         }
     }
 
+    /** 移除快照遮罩。 */
     private fun clearLocaleSnapshot() {
         localeOverlay?.let { overlay ->
             overlay.animate().cancel()
@@ -265,6 +281,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         outState.putString(KEY_TAB, selectedTab.name)
     }
 
+    /** 绑定底栏 Tab 切换与默认页。 */
     private fun setupNavigation() {
         views.backdropHost?.bindTabBar(views.bottomNav)
         views.bottomNav?.setOnTabSelectedListener { tab ->
@@ -288,6 +305,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
      * Lazy show/hide strategy: every tab is added once, then kept alive so scroll position,
      * fragment views and ViewModels survive switches.
      */
+    /** show/hide 事务切换根页面（首次自动创建 Fragment）。 */
     private fun showTab(tab: MainTab, animateNav: Boolean = true) {
         selectedTab = tab
         views.bottomNav?.setCollapsed(false, animate = animateNav)
@@ -311,6 +329,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         }
     }
 
+    /** Tab → Fragment 工厂（注册打开书籍回调）。 */
     private fun createTabFragment(tab: MainTab) = when (tab) {
         MainTab.HOME -> HomeFragment().apply {
             setOnOpenBookListener { bookId ->
@@ -326,6 +345,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
         MainTab.MINE -> MineFragment()
     }
 
+    /** 同步底栏选中态（编程切换时保持一致）。 */
     private fun syncNavigationRail(tab: MainTab) {
         val rail = views.navigationRail ?: return
         isSyncingNavigation = true
@@ -349,6 +369,7 @@ class MainActivity : AppCompatActivity(), LanguageChangeHost, SkinChangeHost {
     }
 }
 
+/** 主壳视图持有器：皮肤背景/玻璃底景/底栏/Fragment 容器。 */
 private class MainViews(root: android.view.View) {
     val root: android.view.View = root
     val fragmentContainer: android.view.View = root.findViewById(R.id.fragmentContainer)

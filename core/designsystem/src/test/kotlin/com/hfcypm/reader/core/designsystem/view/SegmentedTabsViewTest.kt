@@ -1,3 +1,8 @@
+/**
+ * SegmentedTabsViewTest.kt — 分段选择器测试
+ *
+ * 分段切换与指示器选中态。
+ */
 package com.hfcypm.reader.core.designsystem.view
 
 import android.view.ContextThemeWrapper

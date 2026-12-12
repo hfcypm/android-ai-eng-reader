@@ -1,3 +1,5 @@
+// feature/bookshelf/build.gradle.kts — feature:bookshelf 构建脚本
+// 书架功能模块。
 plugins {
     alias(libs.plugins.reader.android.feature)
 }

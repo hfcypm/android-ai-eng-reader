@@ -1,3 +1,8 @@
+/**
+ * ReadabilityAnalyzerTest.kt — 可读性分级测试
+ *
+ * Flesch 分值、难度分级与音节估算。
+ */
 package com.hfcypm.reader.core.reader
 
 import com.hfcypm.reader.core.model.DifficultyLevel
@@ -46,5 +51,19 @@ class ReadabilityAnalyzerTest {
         val stats = ReadabilityAnalyzer.analyze("")
         assertEquals(0, stats.wordCount)
         assertEquals(DifficultyLevel.ELEMENTARY, stats.level)
+    }
+
+    @Test
+    fun `chinese text graded by average sentence length`() {
+        val easy = "今天天气很好。我们去公园。花开了。小鸟在叫。孩子们跑。妈妈笑了。爸爸回家。小狗跟着。天黑了。我们回家。"
+        val hard = "我在年青时候也曾经做过许多梦，后来大半忘却了，但自己也并不以为可惜；" +
+            "所谓回忆者，虽说可以使人欢欣，有时也不免使人寂寞，使精神的丝缕还牵着己逝的寂寞的时光。"
+        val easyStats = ReadabilityAnalyzer.analyze(easy)
+        val hardStats = ReadabilityAnalyzer.analyze(hard)
+
+        assertEquals(DifficultyLevel.ELEMENTARY, easyStats.level)
+        assertTrue("长句应比短句难", hardStats.score < easyStats.score)
+        assertTrue("中文按字数统计", hardStats.wordCount > 50)
+        assertTrue(hardStats.level != DifficultyLevel.ELEMENTARY)
     }
 }

@@ -94,3 +94,23 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`。
 - **测试**：`MainDispatcherRule` + Fake 仓库支撑 JVM 单测；Robolectric 覆盖导航壳、皮肤与语言切换。
 
 更多设计细节见 [docs/architecture.md](docs/architecture.md)。
+
+## 设计规范
+
+界面遵循仓库根目录 [DESIGN.md](DESIGN.md) 的「Native」设计体系：暖白画布 + 顶部冷雾与光晕、磨砂玻璃面板（24/26/28dp）、单一琥珀色调、大数字排版、悬浮玻璃导航。统一 Token 定义在 `core/designsystem/.../tokens/DesignTokens.kt`（权威来源），`res/values/colors.xml`、`dimens.xml` 中的 `native_*` 为同名镜像；历史 `reader_*` 色名为别名，保持既有引用编译通过。
+
+## 内置数据 · 版权与来源
+
+预置书（`core/data/src/main/assets/presets/`，由 `tools/build_presets.py` 组装生成）：
+
+| 文件 | 书名 | 作者 | 来源 |
+| --- | --- | --- | --- |
+| nahan.txt | 呐喊 | 鲁迅 | [ruguoaaa/gushi](https://github.com/ruguoaaa/gushi) |
+| panghuang.txt | 彷徨 | 鲁迅 | 同上 |
+| zhaohuaxishi.txt | 朝花夕拾 | 鲁迅 | 同上 |
+| hulanhezhuan.txt | 呼兰河传 | 萧红 | [mcjkurz/qhchina-data](https://github.com/mcjkurz/qhchina-data) 中文小说100强语料 |
+| chenlun.txt | 沉沦 | 郁达夫 | 同上 |
+
+- 词典 `word_dict.db` 由 [skywind3000/ECDICT](https://github.com/skywind3000/ECDICT) 精简构建（37,008 词），构建脚本 `tools/build_dictionary.py`。
+- 发现页搜索走 [Gutendex](https://gutendex.com)（Gutenberg 公开 API）；翻译/释义增强走 MyMemory 与 Free Dictionary API，均为可选外联。
+- **版权红线**：预置与分发仅限公有领域作品（作者逝世超 50 年）。鲁迅（逝于 1936）、萧红（逝于 1942）、郁达夫（逝于 1945）均满足条件。在世作家（如余华）作品仍在版权保护期内，**不得预置、下载或提供下载渠道**；用户合法持有的书籍请通过本地导入（TXT/EPUB/PDF 等）阅读。

@@ -1,3 +1,5 @@
+# build_dictionary.py — 词典构建脚本（tools）
+# 从 ECDICT 全量 CSV 过滤考纲词生成 word_dict.db（3-4 万词精简库）。
 #!/usr/bin/env python3
 """Build the bundled offline dictionary from ECDICT.
 

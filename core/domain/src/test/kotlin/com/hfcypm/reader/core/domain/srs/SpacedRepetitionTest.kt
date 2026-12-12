@@ -1,3 +1,8 @@
+/**
+ * SpacedRepetitionTest.kt — SM-2 间隔重复算法测试
+ *
+ * 复习次数/易度系数/间隔与到期计算。
+ */
 package com.hfcypm.reader.core.domain.srs
 
 import org.junit.Assert.assertEquals

@@ -1,4 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 删除投放区（激活）= 语义错误仅作 0.5dp 描边 + 极淡染色，不铺实心色块 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#B84C3D" />
-    <corners android:radius="22dp" />
+    <solid android:color="#1AC2452D" />
+    <stroke android:width="0.5dp" android:color="@color/native_error" />
+    <corners android:radius="@dimen/native_radius_tile" />
 </shape>

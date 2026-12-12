@@ -1,3 +1,5 @@
+// settings.gradle.kts — 项目设置
+// 模块注册、仓库源与 build-logic 包含。
 pluginManagement {
     includeBuild("build-logic")
     repositories {

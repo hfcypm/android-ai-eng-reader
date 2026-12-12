@@ -1,3 +1,5 @@
+// app/build.gradle.kts — app 模块构建脚本
+// 应用配置、签名、依赖装配。
 plugins {
     alias(libs.plugins.reader.android.application)
     alias(libs.plugins.reader.hilt)

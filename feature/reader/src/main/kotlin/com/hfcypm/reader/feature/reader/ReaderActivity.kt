@@ -1,3 +1,10 @@
+/**
+ * ReaderActivity.kt — 阅读主界面（feature:reader）
+ *
+ * 职责：阅读器宿主——翻页/平铺两种正文形态、点词查词卡片、
+ * TTS 朗读、目录弹窗、进度条拖动、字号/背景/翻页方式控制条。
+ * 手势与渲染细节在 [PageTurnView]，状态与业务在 [ReaderViewModel]。
+ */
 package com.hfcypm.reader.feature.reader
 
 import android.content.Context
@@ -38,9 +45,11 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @AndroidEntryPoint
+/** 阅读主界面 Activity。 */
 class ReaderActivity : AppCompatActivity() {
     private val viewModel: ReaderViewModel by viewModels()
     private lateinit var views: ReaderViews
+    /** 工具栏显隐状态与渲染缓存标记（章节/字号/主题变化才重排）。 */
     private var controlsVisible = true
     private var pendingChapter = -1
     private var chapterDialog: BottomSheetDialog? = null
@@ -60,6 +69,7 @@ class ReaderActivity : AppCompatActivity() {
     private var pendingStartPosition: StartPosition? = null
     private var latestScrollFraction = 0f
     private var seekingProgress = false
+    /** 工具栏自动隐藏的定时器（3 秒后淡出）。 */
     private val chromeHandler = Handler(Looper.getMainLooper())
     private val hideChrome = Runnable { if (controlsVisible) setControlsVisible(false) }
     private lateinit var tts: TtsManager
@@ -83,6 +93,7 @@ class ReaderActivity : AppCompatActivity() {
 
     private enum class StartPosition { FIRST, LAST, PRESERVE, RESTORE, LATEST }
 
+    /** 初始化视图、观察状态、绑定控制条与手势。 */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ReaderAppearance.applySkin(this)
@@ -214,12 +225,14 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
+    /** 退出前台时保存阅读进度。 */
     override fun onStop() {
         cancelScheduledChromeHide()
         viewModel.saveProgress()
         super.onStop()
     }
 
+    /** 释放 TTS 与目录弹窗。 */
     override fun onDestroy() {
         chapterDialog?.dismiss()
         chapterDialog = null
@@ -230,6 +243,7 @@ class ReaderActivity : AppCompatActivity() {
 
     // --- Tap-to-look-up (生词透视 + 本地词典) ---------------------------
 
+    /** 接线查词卡片回调（朗读/翻译/收藏）与状态收集。 */
     private fun wireWordLookup() {
         tts = TtsManager(this)
         views.pager.onPageTap = { x, y -> handlePageWordTap(x, y) }
@@ -264,6 +278,7 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     /** Maps a paged-mode tap to the word under the finger; true when a lookup opened. */
+    /** 翻页模式点词：坐标 → 文本偏移 → 查词（本地词典 ~10ms）。 */
     private fun handlePageWordTap(x: Float, y: Float): Boolean {
         if (viewModel.uiState.value.pageMode == ReaderPageMode.SCROLL) return false
         val page = views.pager.currentPage() ?: return false
@@ -289,6 +304,7 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     /** Scroll-mode tap-to-look-up against the chapter TextView layout. */
+    /** 平铺模式点词：TextView 布局偏移 → 查词。 */
     private fun handleBodyWordTap(x: Float, y: Float): Boolean {
         val textView = views.body
         val layout = textView.layout ?: return false
@@ -302,6 +318,7 @@ class ReaderActivity : AppCompatActivity() {
         return true
     }
 
+    /** 平铺模式的样式化正文（生词透视高亮 Span）。 */
     private fun scrollStyledText(): CharSequence {
         val state = viewModel.uiState.value
         val content = state.currentChapter?.content
@@ -311,6 +328,7 @@ class ReaderActivity : AppCompatActivity() {
         return ReaderPageRenderer.highlighted(content, style)
     }
 
+    /** 按 UI 状态渲染阅读界面（工具栏/进度/正文）。 */
     private fun renderReader(state: ReaderUiState) {
         views.themePaper.isSelected = state.pageTheme == ReaderPageTheme.PAPER
         views.themeGreen.isSelected = state.pageTheme == ReaderPageTheme.GREEN
@@ -428,6 +446,7 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
+    /** 章节/字号/主题变化时重新分页并重建页列表。 */
     private fun rebuildPages(state: ReaderUiState) {
         val chapter = state.currentChapter ?: return
         if (views.pager.width <= 0 || views.pager.height <= 0) return
@@ -480,6 +499,7 @@ class ReaderActivity : AppCompatActivity() {
         viewModel.onPageFraction(state.currentChapterIndex, latestScrollFraction)
     }
 
+    /** 切换翻页/平铺形态并持久化。 */
     private fun selectPageMode(mode: ReaderPageMode) {
         if (viewModel.uiState.value.pageMode == mode) {
             views.pageModePanel.isVisible = false
@@ -499,6 +519,7 @@ class ReaderActivity : AppCompatActivity() {
         updatePanelActions()
     }
 
+    /** 更新翻页方式按钮的选中态。 */
     private fun updatePageModeButtons(mode: ReaderPageMode) {
         val state = viewModel.uiState.value
         val text = when (state.pageTheme) {
@@ -528,26 +549,31 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
+    /** 各阅读主题的强调色。 */
     private fun ReaderPageTheme.accentFor(@Suppress("UNUSED_PARAMETER") text: Int): Int = when (this) {
         ReaderPageTheme.NIGHT -> getColor(DesignR.color.reader_gold)
         else -> Color.rgb(63, 93, 73)
     }
 
+    /** 翻到相邻章节（跨章翻页）。 */
     private fun openSiblingChapter(direction: Int) {
         pendingStartPosition = StartPosition.FIRST
         if (direction > 0) viewModel.nextChapter() else viewModel.previousChapter()
     }
 
+    /** 平铺模式当前滚动进度（0-1）。 */
     private fun currentScrollFraction(): Float {
         val max = views.content.height - views.scroll.height
         return if (max <= 0) 1f else (views.scroll.scrollY.toFloat() / max).coerceIn(0f, 1f)
     }
 
+    /** 平铺模式滚动到指定进度（恢复阅读位置用）。 */
     private fun scrollToFraction(fraction: Float) {
         val max = views.content.height - views.scroll.height
         if (max > 0) views.scroll.scrollTo(0, (max * fraction.coerceIn(0f, 1f)).roundToInt())
     }
 
+    /** 应用阅读页背景（牛皮纸/眼绿/夜间）。 */
     private fun applyPageTheme(theme: ReaderPageTheme) {
         val background = getColor(
             when (theme) {
@@ -672,6 +698,7 @@ class ReaderActivity : AppCompatActivity() {
         setControlsVisible(!controlsVisible)
     }
 
+    /** 工具栏显隐（带淡入淡出）。 */
     private fun setControlsVisible(visible: Boolean) {
         controlsVisible = visible
         if (!visible) {
@@ -713,6 +740,7 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
+    /** 弹出章节目录。 */
     private fun showChapters() {
         val state = viewModel.uiState.value
         if (state.chapters.isEmpty()) return
@@ -744,6 +772,7 @@ class ReaderActivity : AppCompatActivity() {
         const val EXTRA_CHAPTER_INDEX = "reader_chapter_index"
         private const val CHROME_AUTO_HIDE_MS = 4200L
 
+        /** 构造启动 Intent（chapterIndex=-1 表示恢复上次进度）。 */
         fun createIntent(context: Context, bookId: String, chapterIndex: Int = -1) =
             Intent(context, ReaderActivity::class.java)
                 .putExtra(EXTRA_BOOK_ID, bookId)

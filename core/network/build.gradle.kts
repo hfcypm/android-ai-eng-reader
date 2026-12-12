@@ -1,3 +1,5 @@
+// core/network/build.gradle.kts — core:network 构建脚本
+// OkHttp/序列化网络层。
 plugins {
     alias(libs.plugins.reader.android.library)
     alias(libs.plugins.reader.hilt)

@@ -1,3 +1,8 @@
+/**
+ * MainNavigationTest.kt — 主导航仪器测试（androidTest）
+ *
+ * 真机/模拟器上的 4 Tab 导航交互验证。
+ */
 package com.hfcypm.reader
 
 import androidx.test.core.app.ActivityScenario

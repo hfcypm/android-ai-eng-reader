@@ -1,3 +1,8 @@
+/**
+ * HomeViewModelTest.kt — 发现页 ViewModel 单元测试
+ *
+ * 信息流组合、搜索与下载状态流转。
+ */
 package com.hfcypm.reader.feature.home
 
 import com.hfcypm.reader.core.common.result.AppResult

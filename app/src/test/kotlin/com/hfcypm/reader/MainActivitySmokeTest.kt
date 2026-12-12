@@ -1,3 +1,8 @@
+/**
+ * MainActivitySmokeTest.kt — 主壳冒烟测试（app 单测）
+ *
+ * Tab 切换、语言/皮肤原地切换不丢状态、三个列表 LayoutManager 回归断言。
+ */
 package com.hfcypm.reader
 
 import android.os.Looper

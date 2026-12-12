@@ -1,3 +1,5 @@
+// convention/build.gradle.kts — 构建逻辑依赖脚本
+// Gradle 插件与 Kotlin DSL 依赖。
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {

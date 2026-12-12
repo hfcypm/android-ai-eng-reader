@@ -1,3 +1,11 @@
+/**
+ * PageTurnView.kt — 翻页视图（feature:reader）
+ *
+ * 职责：阅读器的翻页容器：仿真卷页/覆盖/滑动/平铺四种模式，
+ * 触摸拖拽跟手翻页 + 惯性完成判定，页面位图缓存与相邻页预热，
+ * 点词/中央呼出工具栏的手势分发。渲染细节委托给
+ * [ReaderPageRenderer] 与 [PageCurlRenderer]。
+ */
 package com.hfcypm.reader.feature.reader
 
 import android.animation.ValueAnimator
@@ -24,6 +32,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
+/** 翻页视图：四种翻页模式 + 手势跟手 + 页位图缓存。 */
 class PageTurnView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -84,6 +93,7 @@ class PageTurnView @JvmOverloads constructor(
         isFocusable = true
     }
 
+    /** 设置页面列表并定位到起始页（重建位图缓存）。 */
     fun setPages(newPages: List<ReaderPage>, startIndex: Int = 0) {
         cancelAnimation()
         finishTouch()
@@ -95,6 +105,7 @@ class PageTurnView @JvmOverloads constructor(
         warmAdjacentPages()
     }
 
+    /** 切换翻页模式（仿真/覆盖/滑动/平铺/无）。 */
     fun setPageMode(mode: ReaderPageMode) {
         if (pageMode == mode) return
         cancelAnimation()
@@ -103,24 +114,30 @@ class PageTurnView @JvmOverloads constructor(
         invalidate()
     }
 
+    /** 切换阅读页背景并重排。 */
     fun setPageTheme(theme: ReaderPageTheme) {
         if (pageTheme == theme) return
         pageTheme = theme
         rebuildStyle()
     }
 
+    /** 调整字号并重新分页。 */
     fun setFontSize(size: Int) {
         if (fontSize == size) return
         fontSize = size
         rebuildStyle()
     }
 
+    /** 当前页下标。 */
     fun currentPageIndex() = currentPage
+    /** 总页数。 */
     fun pageCount() = pages.size
 
+    /** 当前页模型（无则 null）。 */
     fun currentPage(): ReaderPage? = pages.getOrNull(currentPage)
 
     /** Words above the reader's vocabulary level, rendered dimmed + dashed-underline. */
+    /** 设置生词透视高亮词表并重绘。 */
     fun setHighlightWords(words: Set<String>) {
         if (style?.highlightWords == words) return
         style?.highlightWords = words
@@ -128,11 +145,13 @@ class PageTurnView @JvmOverloads constructor(
         invalidate()
     }
 
+    /** 尺寸变化后重新分页。 */
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         rebuildStyle()
     }
 
+    /** 离开窗口时释放位图缓存与动画。 */
     override fun onDetachedFromWindow() {
         cancelAnimation()
         clearBitmaps()
@@ -141,6 +160,7 @@ class PageTurnView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
+    /** 按当前模式绘制一页或多页过渡帧。 */
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val current = bitmapFor(currentPage) ?: return
@@ -175,6 +195,7 @@ class PageTurnView @JvmOverloads constructor(
         }
     }
 
+    /** 触摸手势：点击（点词/中央工具栏）与拖拽翻页分发。 */
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (pages.isEmpty()) return false
         if (isAnimating()) return true
@@ -275,6 +296,7 @@ class PageTurnView @JvmOverloads constructor(
         return true
     }
 
+    /** 无障碍点击。 */
     override fun performClick(): Boolean {
         super.performClick()
         return true
@@ -284,6 +306,7 @@ class PageTurnView @JvmOverloads constructor(
      * Distance and angle are both release criteria. A short, fast, mostly-horizontal fling also
      * completes the turn, while a long diagonal drag is allowed once it is far enough around.
      */
+    /** 根据拖拽进度与松手速度判定翻页是否完成（供单测）。 */
     internal fun shouldCompleteTurn(
         direction: Int,
         deltaX: Float,
@@ -305,6 +328,7 @@ class PageTurnView @JvmOverloads constructor(
         return fling || distanceAndAngle || decisiveDiagonal
     }
 
+    /** 开始拖拽翻页（记录方向与起点）。 */
     private fun beginDrag(direction: Int) {
         dragging = true
         dragDirection = direction
@@ -320,6 +344,7 @@ class PageTurnView @JvmOverloads constructor(
         parent?.requestDisallowInterceptTouchEvent(true)
     }
 
+    /** 拖拽中更新卷角位置与进度。 */
     private fun updateDraggedCorner(x: Float, y: Float) {
         val fingerX = x.coerceIn(0f, width.toFloat())
         val fingerY = y.coerceIn(0f, height.toFloat())
@@ -343,6 +368,7 @@ class PageTurnView @JvmOverloads constructor(
         }
     }
 
+    /** 触摸结束：按进度/速度决定完成或回弹。 */
     private fun finishTouch() {
         gestureCandidate = false
         gestureRejected = false
@@ -353,6 +379,7 @@ class PageTurnView @JvmOverloads constructor(
         velocityTracker = null
     }
 
+    /** 程序化翻页（按钮/键盘）。 */
     private fun navigate(direction: Int) {
         if (isAnimating()) return
         if (!hasPage(currentPage + direction)) {
@@ -370,6 +397,7 @@ class PageTurnView @JvmOverloads constructor(
         animateTurn(direction, 0f, 1f, releaseVelocity = 0f) { completeTurn(direction) }
     }
 
+    /** 落位动画：完成翻页或回弹（带松手速度）。 */
     private fun settle(commit: Boolean, releaseVelocity: Float) {
         val direction = dragDirection
         if (commit && !boundaryDrag && hasPage(currentPage + direction)) {
@@ -400,6 +428,7 @@ class PageTurnView @JvmOverloads constructor(
         }
     }
 
+    /** 执行翻页过渡动画。 */
     private fun animateTurn(
         direction: Int,
         from: Float,
@@ -465,6 +494,7 @@ class PageTurnView @JvmOverloads constructor(
         }
     }
 
+    /** 翻页完成：推进页码并通知外部。 */
     private fun completeTurn(direction: Int) {
         currentPage = (currentPage + direction).coerceIn(0, pages.lastIndex)
         resetDrag()
@@ -472,6 +502,7 @@ class PageTurnView @JvmOverloads constructor(
         warmAdjacentPages()
     }
 
+    /** 复位拖拽状态。 */
     private fun resetDrag() {
         dragging = false
         dragDirection = 0
@@ -482,8 +513,10 @@ class PageTurnView @JvmOverloads constructor(
         invalidate()
     }
 
+    /** 是否有翻页动画进行中。 */
     private fun isAnimating() = animator?.isRunning == true
 
+    /** 取消进行中的翻页动画。 */
     private fun cancelAnimation() {
         animator?.removeAllListeners()
         animator?.cancel()
@@ -491,8 +524,10 @@ class PageTurnView @JvmOverloads constructor(
         resetDrag()
     }
 
+    /** 页下标是否有效。 */
     private fun hasPage(index: Int) = index in pages.indices
 
+    /** 按字号/主题重建排版样式。 */
     private fun rebuildStyle() {
         if (width <= 0 || height <= 0) return
         cancelAnimation()
@@ -503,6 +538,7 @@ class PageTurnView @JvmOverloads constructor(
         warmAdjacentPages()
     }
 
+    /** 预渲染相邻页位图（翻页零等待）。 */
     private fun warmAdjacentPages() {
         // Render at most one neighbour per queue turn; do not retain stale pages across repagination.
         post {
@@ -515,11 +551,13 @@ class PageTurnView @JvmOverloads constructor(
         }
     }
 
+    /** 释放全部页位图缓存。 */
     private fun clearBitmaps() {
         pageCurlRenderer.clear()
         bitmapCache.evictAll()
     }
 
+    /** 取指定页的位图（缓存未命中时渲染）。 */
     private fun bitmapFor(index: Int): Bitmap? {
         if (index !in pages.indices || width <= 0 || height <= 0) return null
         bitmapCache.get(index)?.let { return it }
@@ -530,6 +568,7 @@ class PageTurnView @JvmOverloads constructor(
         return bitmap
     }
 
+    /** 仿真模式：向后翻页帧。 */
     private fun drawSimulationNext(canvas: Canvas, current: Bitmap, next: Bitmap, progress: Float) {
         if (trackingCorner) {
             pageCurlRenderer.drawCorner(
@@ -554,6 +593,7 @@ class PageTurnView @JvmOverloads constructor(
         }
     }
 
+    /** 仿真模式：向前翻页帧。 */
     private fun drawSimulationPrevious(canvas: Canvas, current: Bitmap, previous: Bitmap, progress: Float) {
         if (trackingCorner) {
             pageCurlRenderer.drawCorner(
@@ -578,6 +618,7 @@ class PageTurnView @JvmOverloads constructor(
         }
     }
 
+    /** 翻到边界时的阻尼回弹提示。 */
     private fun drawBoundaryDamping(canvas: Canvas) {
         if (dragProgress <= 0f || width <= 0) return
         val fromRight = dragDirection > 0
@@ -597,6 +638,7 @@ class PageTurnView @JvmOverloads constructor(
         canvas.drawRect(start, 0f, end, height.toFloat(), paint)
     }
 
+    /** 覆盖模式：向后翻页帧。 */
     private fun drawCoverNext(canvas: Canvas, current: Bitmap, next: Bitmap, progress: Float) {
         canvas.drawBitmap(current, 0f, 0f, null)
         val offset = width * (1f - progress)
@@ -607,6 +649,7 @@ class PageTurnView @JvmOverloads constructor(
         canvas.restore()
     }
 
+    /** 覆盖模式：向前翻页帧。 */
     private fun drawCoverPrevious(canvas: Canvas, current: Bitmap, previous: Bitmap, progress: Float) {
         canvas.drawBitmap(current, 0f, 0f, null)
         val offset = -width * (1f - progress)
@@ -617,6 +660,7 @@ class PageTurnView @JvmOverloads constructor(
         canvas.restore()
     }
 
+    /** 滑动模式：向后翻页帧。 */
     private fun drawSlideNext(canvas: Canvas, current: Bitmap, next: Bitmap, progress: Float) {
         val offset = width * progress
         canvas.save()
@@ -629,6 +673,7 @@ class PageTurnView @JvmOverloads constructor(
         canvas.restore()
     }
 
+    /** 滑动模式：向前翻页帧。 */
     private fun drawSlidePrevious(canvas: Canvas, current: Bitmap, previous: Bitmap, progress: Float) {
         val offset = width * progress
         canvas.save()
@@ -641,6 +686,7 @@ class PageTurnView @JvmOverloads constructor(
         canvas.restore()
     }
 
+    /** 覆盖模式边缘投影。 */
     private fun drawCoverShadow(canvas: Canvas, edge: Float, fromRight: Boolean) {
         val shadowWidth = 28 * density
         val start = if (fromRight) edge - shadowWidth else edge
