@@ -45,7 +45,7 @@ class PdfPageRenderer(context: Context) {
             if (pageNumber !in 1..doc.numberOfPages) return null
             // 以目标像素宽换算缩放（PDF 默认 72dpi，A4 约 595pt 宽）
             val mediaBox = doc.getPage(pageNumber - 1).mediaBox
-            val scale = (targetWidth.coerceAtLeast(1) / mediaBox.width().coerceAtLeast(1f))
+            val scale = (targetWidth.coerceAtLeast(1) / mediaBox.width.coerceAtLeast(1f))
                 .coerceIn(0.4f, 4f)
             PDFRenderer(doc).renderImage(pageNumber - 1, scale)
         }.getOrNull()
